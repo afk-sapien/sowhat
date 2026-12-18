@@ -1,0 +1,43 @@
+- id: ms-measures-mz
+  statement: A mass spectrometer measures mass-to-charge ratios (m/z) of ions and fragments. Mass is derived from m/z and an inferred charge, and m/z alone does not uniquely determine a sequence without candidate comparison or de novo inference.
+  source: domain knowledge
+  verified_by: human
+- id: digest-drops
+  statement: Digestion products drop the parent charge, labile modifications, and modifications of unknown position.
+  source: paper.md, Software design, Digestion
+  scope: digestion only
+  verified_by: human
+- id: pt-functional-api
+  statement: peptacular's functional API returns plain Python values (floats, lists, dicts) rather than ProForma annotation objects.
+  source: paper.md, Software design, API
+  scope: functional API
+  verified_by: human
+- id: pt-proforma-model
+  statement: peptacular represents sequences in ProForma 2.1 notation so object-level operations compose on a shared sequence model.
+  source: paper.md, Summary
+  verified_by: human
+- id: pt-mass
+  statement: peptacular computes monoisotopic and average mass and m/z for sequences.
+  source: peptacular documentation
+  verified_by: human
+- id: pt-fragment
+  statement: peptacular calculates theoretical fragment ions for a sequence.
+  source: peptacular documentation
+  verified_by: human
+- id: pt-isotope
+  statement: peptacular computes natural isotope envelopes for sequences.
+  source: peptacular documentation
+  verified_by: human
+- id: pt-digest
+  statement: peptacular digests proteins into peptides using configurable enzyme rules.
+  source: peptacular documentation
+  verified_by: human
+- id: pt-modify
+  statement: peptacular enumerates modified peptidoforms from modification specifications.
+  source: peptacular documentation
+  verified_by: human
+- id: joss-length
+  statement: A JOSS paper should be 750 to 1750 words.
+  source: https://joss.readthedocs.io/en/latest/paper.html
+  value: {min: 750, max: 1750}
+  verified_by: human

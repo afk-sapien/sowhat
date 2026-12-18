@@ -1,0 +1,74 @@
+id: clean-compiler-pass
+kind: clean
+mode: structured
+note: Clean systems/compiler paragraph with clear contrast and explicit limitation.
+inline_facts:
+  - id: stencil-bw
+    statement: Multi-pass array stencil pipelines in Python are typically limited by DRAM bandwidth when each operator materializes a full intermediate array.
+    source: domain knowledge
+    verified_by: human
+  - id: fuseir-loop
+    statement: fuseir fuses elementwise and fixed-radius stencil loops into a single tiled C kernel when array shapes match statically.
+    source: fuseir documentation
+    scope: static equal-shape arrays only
+    verified_by: human
+text: >-
+  Chained array stencil expressions in Python allocate a full intermediate
+  buffer after each operator, saturating memory bandwidth long before floating
+  point units are busy. Manual C extensions eliminate those temporaries, but
+  they duplicate array logic and break rapid prototyping. fuseir inspects an
+  expression graph and fuses adjacent elementwise and fixed-radius stencil
+  stages into one tiled C kernel. The current pass applies only when operand
+  shapes match statically; dynamically ragged arrays fall back to un-fused
+  execution.
+document:
+  id: clean-compiler-pass
+  audience: Scientific Python library authors and compiler engineers.
+  takeaway: fuseir eliminates intermediate array traffic via automatic stencil fusion for statically shaped arrays.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: fuseir fuses Python array stencils into tiled C kernels for statically matched shapes.
+      link: {to: parent, rel: opens, why: "Introduces the fusion compiler pass."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: fuseir removes intermediate buffer traffic automatically without requiring manual C extensions.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Chained array stencil expressions in Python allocate a full
+                intermediate buffer after each operator, saturating memory
+                bandwidth long before floating point units are busy.
+              claim: Chained Python stencil operations become memory-bandwidth bound due to intermediate buffers.
+              adds: Identifies the performance bottleneck.
+              link: {to: parent, rel: opens, why: "Sets the systems performance problem."}
+              facts: [stencil-bw]
+            - id: s1
+              text: >-
+                Manual C extensions eliminate those temporaries, but they
+                duplicate array logic and break rapid prototyping.
+              claim: Hand-written C extensions fix memory traffic at the cost of maintainability and prototyping speed.
+              adds: Shows why the obvious manual workaround is unsatisfactory.
+              link: {to: s0, rel: contrasts, why: "Evaluates the manual alternative and surfaces its tradeoff."}
+            - id: s2
+              text: >-
+                fuseir inspects an expression graph and fuses adjacent
+                elementwise and fixed-radius stencil stages into one tiled C
+                kernel.
+              claim: fuseir automatically fuses adjacent elementwise and stencil stages into a tiled C kernel.
+              adds: Names the software and its compilation approach.
+              link: {to: s1, rel: answers, why: "Delivers C-level fusion directly from Python expression graphs."}
+              facts: [fuseir-loop]
+            - id: s3
+              text: >-
+                The current pass applies only when operand shapes match
+                statically; dynamically ragged arrays fall back to un-fused
+                execution.
+              claim: Fusion requires static shape agreement, falling back for ragged arrays.
+              adds: Explicitly bounds where the optimization applies.
+              link: {to: s2, rel: limits, why: "States the static-shape precondition honestly."}
+              facts: [fuseir-loop]
+expect: []

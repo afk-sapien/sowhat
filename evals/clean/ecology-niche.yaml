@@ -1,0 +1,71 @@
+id: clean-ecology-niche
+kind: clean
+mode: structured
+note: Clean ecology paragraph highlighting spatial cross-validation vs random splits.
+inline_facts:
+  - id: spatial-leak
+    statement: Random train-test splits on spatially autocorrelated occurrence records inflate species distribution model AUC estimates.
+    source: domain knowledge
+    verified_by: human
+  - id: nichesplit-cv
+    statement: nichesplit partitions occurrence datasets into spatially blocked folds sized to empirical variogram ranges.
+    source: nichesplit documentation
+    verified_by: human
+text: >-
+  Species distribution models are routinely evaluated with random
+  cross-validation across occurrence records. Because nearby survey sites share
+  nearly identical climate covariates, random folds leak spatial
+  autocorrelation between training and test sets and inflate accuracy scores.
+  nichesplit partitions occurrence data into spatial blocks sized to the
+  empirical variogram range of the predictors. Researchers therefore obtain
+  out-of-region accuracy estimates that reflect transfer to unsampled
+  landscapes.
+document:
+  id: clean-ecology-niche
+  audience: Quantitative ecologists building species distribution models.
+  takeaway: nichesplit prevents spatial data leakage in species distribution model evaluation.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: nichesplit computes spatially blocked cross-validation folds matched to predictor autocorrelation ranges.
+      link: {to: parent, rel: opens, why: "Introduces the package and problem solved."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: Spatial block folding in nichesplit removes autocorrelation leakage from SDM validation.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Species distribution models are routinely evaluated with random
+                cross-validation across occurrence records.
+              claim: Species distribution models commonly rely on random cross-validation.
+              adds: Establishes current evaluation practice.
+              link: {to: parent, rel: opens, why: "Sets up the baseline practice being critiqued."}
+            - id: s1
+              text: >-
+                Because nearby survey sites share nearly identical climate
+                covariates, random folds leak spatial autocorrelation between
+                training and test sets and inflate accuracy scores.
+              claim: Spatial autocorrelation causes random splits to leak information and overestimate accuracy.
+              adds: Explains the mechanism and consequence of the evaluation flaw.
+              link: {to: s0, rel: raises, why: "Shows why random cross-validation misleads ecologists."}
+              facts: [spatial-leak]
+            - id: s2
+              text: >-
+                nichesplit partitions occurrence data into spatial blocks sized
+                to the empirical variogram range of the predictors.
+              claim: nichesplit constructs spatial cross-validation blocks using empirical variogram ranges.
+              adds: Names the software and its block-sizing method.
+              link: {to: s1, rel: answers, why: "Eliminates spatial leakage with variogram-scaled blocks."}
+              facts: [nichesplit-cv]
+            - id: s3
+              text: >-
+                Researchers therefore obtain out-of-region accuracy estimates
+                that reflect transfer to unsampled landscapes.
+              claim: Spatial blocks yield realistic estimates of model transfer to unsampled regions.
+              adds: States the scientific consequence for model selection.
+              link: {to: s2, rel: results, why: "Connects leak-free folds to reliable transfer evaluation."}
+              facts: [nichesplit-cv]
+expect: []

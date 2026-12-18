@@ -1,0 +1,37 @@
+id: hedge-patch
+kind: fault
+mode: structured
+note: A hedge ('most often') is bolted on to rescue an overbroad claim about identification.
+facts: [ms-measures-mz]
+glossary: [m/z]
+text: >-
+  Mass spectrometry-based proteomics identifies peptides and proteins from the
+  mass-to-charge ratios (m/z) of their ions and fragments, most often by
+  comparison with values calculated from candidate sequences.
+document:
+  id: case-hedge-patch
+  audience: Computational scientists.
+  takeaway: Proteomics relies on comparing measured m/z values against theoretical values.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: Proteomics identifies peptides by comparing measured m/z values to calculated values.
+      link: {to: parent, rel: opens, why: "Sets context."}
+      paragraphs:
+        - id: p1
+          claim: Proteomics matches measured m/z values to candidate sequences.
+          link: {to: parent, rel: opens, why: "Opens the section."}
+          sentences:
+            - id: s0
+              text: >-
+                Mass spectrometry-based proteomics identifies peptides and
+                proteins from the mass-to-charge ratios (m/z) of their ions and
+                fragments, most often by comparison with values calculated from
+                candidate sequences.
+              claim: Proteomics identifies peptides from ion m/z values, usually by comparing to candidate calculations.
+              adds: Explains what instruments measure and how identification proceeds.
+              link: {to: parent, rel: opens, why: "Introduces the identification workflow."}
+              facts: [ms-measures-mz]
+              defines: [m/z]
+expect:
+  - {code: S08, sentence: 0, node: s0}

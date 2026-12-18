@@ -1,0 +1,73 @@
+id: clean-climate-regrid
+kind: clean
+mode: structured
+note: Clean climate modeling paragraph with contrast between bilinear and conservative regridding.
+inline_facts:
+  - id: bilinear-loss
+    statement: Bilinear interpolation between mismatched climate grids does not conserve area-integrated fluxes such as precipitation or heat.
+    source: domain knowledge
+    verified_by: human
+  - id: gridconserve-weights
+    statement: gridconserve computes first- and second-order conservative overlap weights between unstructured and regular spherical meshes.
+    source: gridconserve documentation
+    verified_by: human
+text: >-
+  Coupled climate models exchange heat and precipitation fluxes across
+  atmosphere and ocean grids that rarely share cell boundaries. Bilinear
+  interpolation maps values quickly between those meshes, but it alters the
+  global integral of conserved quantities. gridconserve computes
+  area-conservative overlap weights between regular and unstructured spherical
+  meshes. By caching sparse weight matrices on disk, repeated remapping across
+  century-scale simulations finishes in seconds without drifting the water
+  budget.
+document:
+  id: clean-climate-regrid
+  audience: Climate modelers and geoscience software engineers.
+  takeaway: gridconserve preserves global flux integrals during fast repeated spherical regridding.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: gridconserve performs fast area-conservative regridding between mismatched spherical meshes.
+      link: {to: parent, rel: opens, why: "Introduces the library and its core guarantee."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: gridconserve preserves flux integrals across mismatched climate meshes using cached conservative weights.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Coupled climate models exchange heat and precipitation fluxes
+                across atmosphere and ocean grids that rarely share cell
+                boundaries.
+              claim: Coupled climate models must transfer fluxes between non-aligned grids.
+              adds: Introduces the cross-grid flux exchange setting.
+              link: {to: parent, rel: opens, why: "Establishes why regridding occurs in climate models."}
+            - id: s1
+              text: >-
+                Bilinear interpolation maps values quickly between those
+                meshes, but it alters the global integral of conserved
+                quantities.
+              claim: Bilinear interpolation is fast but violates global flux conservation.
+              adds: Contrasts speed with the conservation failure of naive interpolation.
+              link: {to: s0, rel: raises, why: "Shows why standard interpolation breaks physical conservation."}
+              facts: [bilinear-loss]
+            - id: s2
+              text: >-
+                gridconserve computes area-conservative overlap weights between
+                regular and unstructured spherical meshes.
+              claim: gridconserve calculates conservative overlap weights for spherical meshes.
+              adds: Names the software and its conservative method.
+              link: {to: s1, rel: answers, why: "Replaces non-conservative interpolation with overlap weights."}
+              facts: [gridconserve-weights]
+            - id: s3
+              text: >-
+                By caching sparse weight matrices on disk, repeated remapping
+                across century-scale simulations finishes in seconds without
+                drifting the water budget.
+              claim: Cached sparse weights allow fast repeated remapping while conserving the water budget.
+              adds: States the runtime and conservation payoff for long simulations.
+              link: {to: s2, rel: results, why: "Connects weight caching to simulation throughput and budget stability."}
+              facts: [gridconserve-weights]
+expect: []

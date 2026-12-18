@@ -1,0 +1,73 @@
+id: clean-mesh-remesher
+kind: clean
+mode: structured
+note: Clean computational geometry paragraph with exact scope limit and clear causal link.
+inline_facts:
+  - id: sliver-tets
+    statement: Dihedral angles near 0 or 180 degrees in tetrahedral meshes degrade finite-element stiffness matrix conditioning.
+    source: domain knowledge
+    verified_by: human
+  - id: tetpolish-ops
+    statement: tetpolish improves minimum dihedral angle using local edge flips and vertex smoothing while holding boundary triangles fixed.
+    source: tetpolish documentation
+    verified_by: human
+text: >-
+  Tetrahedral meshes generated from medical surface scans often contain flat
+  sliver elements whose dihedral angles approach zero. Even a handful of
+  slivers ill-conditions the finite-element stiffness matrix and slows
+  iterative solvers to a stall. tetpolish removes slivers through local edge
+  flips and constrained vertex smoothing while keeping all boundary triangles
+  fixed. Because the boundary surface remains unchanged, downstream contact
+  conditions and boundary labels transfer without re-tagging.
+document:
+  id: clean-mesh-remesher
+  audience: Biomechanics and finite-element simulation engineers.
+  takeaway: tetpolish eliminates mesh slivers while preserving exact boundary topology and labels.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: tetpolish removes tetrahedral slivers without altering boundary surfaces or boundary labels.
+      link: {to: parent, rel: opens, why: "Introduces the mesh quality tool."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: Boundary-preserving local operations in tetpolish remove slivers while keeping boundary labels intact.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Tetrahedral meshes generated from medical surface scans often
+                contain flat sliver elements whose dihedral angles approach
+                zero.
+              claim: Medical surface-derived tetrahedral meshes frequently contain sliver elements.
+              adds: Introduces the geometric defect in medical meshes.
+              link: {to: parent, rel: opens, why: "Sets the application domain and defect."}
+              facts: [sliver-tets]
+            - id: s1
+              text: >-
+                Even a handful of slivers ill-conditions the finite-element
+                stiffness matrix and slows iterative solvers to a stall.
+              claim: A few slivers severely degrade stiffness matrix conditioning and solver convergence.
+              adds: Explains why slivers break simulations.
+              link: {to: s0, rel: raises, why: "Shows the numerical penalty of sliver elements."}
+              facts: [sliver-tets]
+            - id: s2
+              text: >-
+                tetpolish removes slivers through local edge flips and
+                constrained vertex smoothing while keeping all boundary
+                triangles fixed.
+              claim: tetpolish improves element quality via local flips and smoothing with fixed boundaries.
+              adds: Names the software and its boundary-preserving operations.
+              link: {to: s1, rel: answers, why: "Fixes interior slivers without regenerating the surface mesh."}
+              facts: [tetpolish-ops]
+            - id: s3
+              text: >-
+                Because the boundary surface remains unchanged, downstream
+                contact conditions and boundary labels transfer without
+                re-tagging.
+              claim: Fixing boundary triangles allows boundary conditions and labels to transfer directly.
+              adds: States the workflow consequence of boundary preservation.
+              link: {to: s2, rel: results, why: "Explains why holding the boundary fixed saves downstream setup."}
+              facts: [tetpolish-ops]
+expect: []

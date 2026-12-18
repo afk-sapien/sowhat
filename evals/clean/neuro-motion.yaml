@@ -1,0 +1,77 @@
+id: clean-neuro-motion
+kind: clean
+mode: structured
+note: Clean neuroimaging paragraph with clear antecedent resolution and non-hedged scope.
+inline_facts:
+  - id: fmri-motion
+    statement: Sub-millimeter head motion during resting-state fMRI introduces spurious distance-dependent functional connectivity correlations.
+    source: domain knowledge
+    verified_by: human
+  - id: censorqc-fd
+    statement: censorqc computes framewise displacement, flags high-motion volumes, and emits BIDS-compliant confounds tables and visual HTML reports.
+    source: censorqc documentation
+    verified_by: human
+inline_glossary:
+  - term: BIDS
+    definition: Brain Imaging Data Structure, a community standard for organizing neuroimaging datasets and derivatives.
+text: >-
+  Head motion of less than a millimeter during functional MRI induces
+  distance-dependent artifacts in resting-state connectivity maps. Detecting
+  those epochs across multi-site cohorts requires consistent motion metrics and
+  inspectable censoring logs. censorqc computes framewise displacement across
+  subject directories, flags volumes exceeding a configured threshold, and
+  writes confounds tables in the Brain Imaging Data Structure (BIDS) format.
+  Each run also emits a single-file HTML report so analysts can audit excluded
+  frames before statistical modeling.
+document:
+  id: clean-neuro-motion
+  audience: Neuroimaging researchers working with fMRI cohorts.
+  takeaway: censorqc standardizes fMRI motion censoring with BIDS confounds tables and auditable reports.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: censorqc produces BIDS-compliant motion confounds and audit reports for fMRI cohorts.
+      link: {to: parent, rel: opens, why: "Summarizes the quality-control package."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: censorqc standardizes motion detection and human auditing across multi-site fMRI studies.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Head motion of less than a millimeter during functional MRI
+                induces distance-dependent artifacts in resting-state
+                connectivity maps.
+              claim: Small head movements create spurious connectivity correlations in resting-state fMRI.
+              adds: States the neuroimaging confound.
+              link: {to: parent, rel: opens, why: "Introduces the motion artifact problem."}
+              facts: [fmri-motion]
+            - id: s1
+              text: >-
+                Detecting those epochs across multi-site cohorts requires
+                consistent motion metrics and inspectable censoring logs.
+              claim: Multi-site motion scrubbing requires uniform metrics and auditable logs.
+              adds: Defines the operational requirements for cohort QC.
+              link: {to: s0, rel: raises, why: "Translates the artifact into software requirements."}
+            - id: s2
+              text: >-
+                censorqc computes framewise displacement across subject
+                directories, flags volumes exceeding a configured threshold,
+                and writes confounds tables in the Brain Imaging Data Structure
+                (BIDS) format.
+              claim: censorqc computes framewise displacement, flags high-motion frames, and exports BIDS confounds.
+              adds: Names the software, core outputs, and defines BIDS.
+              link: {to: s1, rel: answers, why: "Delivers uniform metrics in a standard layout."}
+              facts: [censorqc-fd]
+              defines: [BIDS]
+            - id: s3
+              text: >-
+                Each run also emits a single-file HTML report so analysts can
+                audit excluded frames before statistical modeling.
+              claim: censorqc generates HTML reports for pre-modeling frame audits.
+              adds: Supplies the inspectable audit requirement raised in s1.
+              link: {to: s2, rel: continues, why: "Completes the second requirement (inspectable logs) from s1."}
+              facts: [censorqc-fd]
+expect: []

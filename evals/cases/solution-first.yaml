@@ -1,0 +1,65 @@
+id: solution-first
+kind: fault
+mode: structured
+note: >-
+  A Statement of need introduces ProForma (the solution) in sentence 2 before
+  describing the failure it prevents in sentence 4.
+facts: [pt-proforma-model]
+glossary: [ProForma]
+text: >-
+  Proteomics workflows pass modified peptide sequences across search engines,
+  rescoring scripts, and quantification tools. Each stage parses and rewrites
+  sequence strings. ProForma 2.1 provides a unified standard notation for
+  modified peptides and proteins. peptacular adopts ProForma 2.1 across its
+  operations. Without a shared notation, ad-hoc string formats silently drop
+  labile modifications and charge states between tools.
+document:
+  id: case-solution-first
+  audience: Proteomics tool developers.
+  takeaway: Ad-hoc sequence formats cause silent data loss, motivating a shared ProForma representation.
+  sections:
+    - id: need
+      heading: Statement of need
+      claim: Ad-hoc sequence encodings lose annotations across tools, motivating ProForma adoption.
+      link: {to: parent, rel: opens, why: "States the problem motivating the library."}
+      paragraphs:
+        - id: p1
+          role: problem
+          claim: Proteomics pipelines suffer from incompatible ad-hoc sequence strings, which ProForma resolves.
+          link: {to: parent, rel: opens, why: "Introduces the interoperability problem."}
+          sentences:
+            - id: s0
+              text: >-
+                Proteomics workflows pass modified peptide sequences across
+                search engines, rescoring scripts, and quantification tools.
+              claim: Proteomics pipelines pass modified sequences across multiple tools.
+              adds: Establishes the multi-tool workflow context.
+              link: {to: parent, rel: opens, why: "Sets up the multi-stage pipeline."}
+            - id: s1
+              text: Each stage parses and rewrites sequence strings.
+              claim: Each pipeline stage parses and rewrites sequence strings.
+              adds: Explains how sequences move across boundaries.
+              link: {to: s0, rel: elaborates, why: "Details what each stage does to the sequence."}
+            - id: s2
+              text: >-
+                ProForma 2.1 provides a unified standard notation for modified
+                peptides and proteins.
+              claim: ProForma 2.1 is a unified standard notation for peptidoforms and proteoforms.
+              adds: Introduces the ProForma standard prematurely before stating any failure.
+              link: {to: s1, rel: answers, why: "Offers ProForma as a unified format for rewriting strings."}
+              defines: [ProForma]
+            - id: s3
+              text: peptacular adopts ProForma 2.1 across its operations.
+              claim: peptacular uses ProForma 2.1 across its operations.
+              adds: Connects peptacular to the standard.
+              link: {to: s2, rel: elaborates, why: "States that peptacular adopts the standard."}
+              facts: [pt-proforma-model]
+            - id: s4
+              text: >-
+                Without a shared notation, ad-hoc string formats silently drop
+                labile modifications and charge states between tools.
+              claim: Ad-hoc string formats silently drop modifications and charge states between tools.
+              adds: Finally states the failure that ProForma is meant to prevent.
+              link: {to: s1, rel: raises, why: "States the failure mode of rewriting ad-hoc strings."}
+expect:
+  - {code: L06, sentence: 2, node: s2}

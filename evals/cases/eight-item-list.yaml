@@ -1,0 +1,34 @@
+id: eight-item-list
+kind: fault
+mode: structured
+note: Eight items stuffed into one sentence, mixing major operations and minor calculations at equal weight.
+facts: [pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify]
+text: >-
+  It edits sequences, digests proteins, and calculates mass, m/z, elemental
+  composition, isotope envelopes, theoretical fragment ions, and
+  physicochemical properties.
+document:
+  id: case-eight-item-list
+  audience: Proteomics software users.
+  takeaway: peptacular performs sequence calculations and transformations.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular provides sequence calculations and transformations.
+      link: {to: parent, rel: opens, why: "Summarizes capabilities."}
+      paragraphs:
+        - id: p1
+          claim: peptacular supports sequence operations and property calculations.
+          link: {to: parent, rel: opens, why: "Opens the section."}
+          sentences:
+            - id: s0
+              text: >-
+                It edits sequences, digests proteins, and calculates mass, m/z,
+                elemental composition, isotope envelopes, theoretical fragment
+                ions, and physicochemical properties.
+              claim: peptacular performs sequence edits, digestion, and six property calculations.
+              adds: Enumerates the library's functions.
+              link: {to: parent, rel: opens, why: "Lists what the library does."}
+              facts: [pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify]
+expect:
+  - {code: S11, sentence: 0, node: s0}

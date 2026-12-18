@@ -1,0 +1,86 @@
+id: triple-list
+kind: fault
+mode: structured
+note: The same feature list is repeated across Summary, Statement of need, and Software design.
+facts: [pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify]
+text: >-
+  # Summary
+
+  peptacular computes mass, m/z, isotope envelopes, theoretical fragment ions,
+  enzymatic digestion, and modified peptidoforms in Python.
+
+  # Statement of need
+
+  Proteomics researchers routinely need tools that compute mass, m/z, isotope
+  envelopes, theoretical fragment ions, enzymatic digestion, and modified
+  peptidoforms in Python.
+
+  # Software design
+
+  The core library implements functions for mass, m/z, isotope envelopes,
+  theoretical fragment ions, enzymatic digestion, and modified peptidoforms in
+  Python.
+document:
+  id: case-triple-list
+  audience: Computational scientists and proteomics researchers.
+  takeaway: peptacular provides unified proteomics sequence calculations in Python.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular computes six core proteomics sequence operations in Python.
+      link: {to: parent, rel: opens, why: "Introduces the library."}
+      paragraphs:
+        - id: sum-p1
+          role: software
+          claim: peptacular computes mass, m/z, isotope envelopes, fragment ions, digestion, and modifications.
+          link: {to: parent, rel: opens, why: "Summarizes capabilities."}
+          sentences:
+            - id: sum-s0
+              text: >-
+                peptacular computes mass, m/z, isotope envelopes, theoretical
+                fragment ions, enzymatic digestion, and modified peptidoforms
+                in Python.
+              claim: peptacular computes mass, m/z, isotope envelopes, fragment ions, digestion, and modified peptidoforms.
+              adds: Lists the library's six capabilities.
+              link: {to: parent, rel: opens, why: "Opens the summary with capabilities."}
+              facts: [pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify]
+    - id: need
+      heading: Statement of need
+      claim: Researchers need software for six core proteomics sequence operations.
+      link: {to: summary, rel: supports, why: "Explains why the library is needed."}
+      paragraphs:
+        - id: need-p1
+          role: problem
+          claim: Researchers routinely need mass, m/z, isotope envelopes, fragment ions, digestion, and modifications.
+          link: {to: parent, rel: opens, why: "States researcher need."}
+          sentences:
+            - id: need-s0
+              text: >-
+                Proteomics researchers routinely need tools that compute mass,
+                m/z, isotope envelopes, theoretical fragment ions, enzymatic
+                digestion, and modified peptidoforms in Python.
+              claim: Researchers need tools for mass, m/z, isotope envelopes, fragment ions, digestion, and modified peptidoforms.
+              adds: Restates the same six capabilities as a need.
+              link: {to: parent, rel: opens, why: "States what researchers need."}
+    - id: design
+      heading: Software design
+      claim: The core library implements six core proteomics sequence operations.
+      link: {to: need, rel: answers, why: "Explains how the library implements the needed operations."}
+      paragraphs:
+        - id: des-p1
+          role: model
+          claim: The core library implements mass, m/z, isotope envelopes, fragment ions, digestion, and modifications.
+          link: {to: parent, rel: opens, why: "Describes the core implementation."}
+          sentences:
+            - id: des-s0
+              text: >-
+                The core library implements functions for mass, m/z, isotope
+                envelopes, theoretical fragment ions, enzymatic digestion, and
+                modified peptidoforms in Python.
+              claim: The core library implements mass, m/z, isotope envelopes, fragment ions, digestion, and modified peptidoforms.
+              adds: Lists the exact same six capabilities a third time.
+              link: {to: parent, rel: opens, why: "Describes core functions."}
+              facts: [pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify]
+expect:
+  - {code: X03, node: need}
+  - {code: X03, node: design}

@@ -1,0 +1,122 @@
+id: clean-hydrology-multisection
+kind: clean
+mode: structured
+note: Clean two-section document (Summary + Software design) with consistent claims and no repeated lists.
+inline_facts:
+  - id: gauge-gaps
+    statement: Streamflow gauge archives frequently contain multi-day gaps caused by ice cover or sensor fouling.
+    source: domain knowledge
+    verified_by: human
+  - id: basinfill-core
+    statement: basinfill imputes missing daily discharge by regressing against hydrologically connected donor gauges weighted by drainage area ratio.
+    source: basinfill documentation
+    verified_by: human
+  - id: basinfill-dag
+    statement: basinfill represents river networks as directed acyclic graphs so upstream-downstream donor selection runs in linear time.
+    source: basinfill architecture notes
+    verified_by: human
+text: >-
+  # Summary
+
+  Long-term streamflow gauge archives frequently contain multi-day gaps caused
+  by winter ice cover or sensor fouling. Dropping incomplete water years
+  biases flood-frequency curves because gaps cluster during extreme weather.
+  basinfill imputes missing daily discharge from hydrologically connected donor
+  gauges weighted by drainage area ratio. Each imputed value carries a
+  provenance flag and prediction interval so downstream drought and flood
+  analyses can propagate uncertainty.
+
+  # Software design
+
+  basinfill stores catchment topology as a directed acyclic graph rather than a
+  flat distance matrix. Representing river connectivity explicitly prevents the
+  imputer from borrowing flows across watershed divides that happen to be
+  geographically close. When a target gauge is missing data, the solver walks
+  upstream and downstream edges in linear time to rank candidate donors with
+  overlapping records.
+document:
+  id: clean-hydrology-multisection
+  audience: Hydrologists and water-resources data engineers.
+  takeaway: basinfill imputes gapped streamflow records accurately by using river-network topology rather than Euclidean proximity.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: basinfill imputes missing daily streamflow from connected donor gauges with explicit uncertainty flags.
+      link: {to: parent, rel: opens, why: "Introduces the package purpose and outputs."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: sum-p1
+          role: overview
+          claim: basinfill fills clustered streamflow gauge gaps using connected donor gauges and uncertainty bounds.
+          link: {to: parent, rel: opens, why: "Summarizes the problem and software."}
+          sentences:
+            - id: sum-s0
+              text: >-
+                Long-term streamflow gauge archives frequently contain
+                multi-day gaps caused by winter ice cover or sensor fouling.
+              claim: Streamflow archives often contain multi-day measurement gaps.
+              adds: Introduces the data quality issue.
+              link: {to: parent, rel: opens, why: "Sets the hydrological data context."}
+              facts: [gauge-gaps]
+            - id: sum-s1
+              text: >-
+                Dropping incomplete water years biases flood-frequency curves
+                because gaps cluster during extreme weather.
+              claim: Discarding gapped years biases flood estimates because gaps coincide with extreme events.
+              adds: Explains why simple exclusion fails.
+              link: {to: sum-s0, rel: raises, why: "Shows the statistical bias introduced by dropping gapped years."}
+            - id: sum-s2
+              text: >-
+                basinfill imputes missing daily discharge from hydrologically
+                connected donor gauges weighted by drainage area ratio.
+              claim: basinfill imputes missing flows from connected donor gauges weighted by drainage area.
+              adds: Names the software and imputation model.
+              link: {to: sum-s1, rel: answers, why: "Replaces year-dropping with network-aware imputation."}
+              facts: [basinfill-core]
+            - id: sum-s3
+              text: >-
+                Each imputed value carries a provenance flag and prediction
+                interval so downstream drought and flood analyses can propagate
+                uncertainty.
+              claim: Imputed values include provenance flags and intervals for downstream uncertainty propagation.
+              adds: Describes the uncertainty contract returned to analysts.
+              link: {to: sum-s2, rel: results, why: "Shows how imputed outputs remain safe for extreme-event modeling."}
+              facts: [basinfill-core]
+    - id: design
+      heading: Software design
+      claim: Storing river topology as a DAG prevents cross-divide donor errors and enables linear-time donor lookup.
+      link: {to: summary, rel: supports, why: "Explains the data structure that delivers connected-gauge selection."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: des-p1
+          role: model
+          claim: A river-network DAG beats Euclidean distance matrices on both physical validity and lookup speed.
+          link: {to: parent, rel: opens, why: "Explains the core representation choice."}
+          sentences:
+            - id: des-s0
+              text: >-
+                basinfill stores catchment topology as a directed acyclic graph
+                rather than a flat distance matrix.
+              claim: basinfill represents catchments as a directed acyclic graph instead of a distance matrix.
+              adds: States the core architectural decision.
+              link: {to: parent, rel: opens, why: "Opens the design rationale with the key data structure."}
+              facts: [basinfill-dag]
+            - id: des-s1
+              text: >-
+                Representing river connectivity explicitly prevents the imputer
+                from borrowing flows across watershed divides that happen to be
+                geographically close.
+              claim: Explicit river connectivity prevents invalid cross-watershed donor selection.
+              adds: Gives the physical justification for the DAG representation.
+              link: {to: des-s0, rel: supports, why: "Explains why Euclidean proximity fails near divides."}
+              facts: [basinfill-dag]
+            - id: des-s2
+              text: >-
+                When a target gauge is missing data, the solver walks upstream
+                and downstream edges in linear time to rank candidate donors
+                with overlapping records.
+              claim: Donor ranking traverses river edges in linear time to find overlapping records.
+              adds: States the algorithmic complexity and lookup behavior.
+              link: {to: des-s0, rel: results, why: "Explains how the DAG enables fast donor discovery."}
+              facts: [basinfill-dag]
+expect: []

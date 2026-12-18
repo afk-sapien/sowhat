@@ -1,0 +1,79 @@
+id: clean-radio-interferometry
+kind: clean
+mode: structured
+note: Clean astrophysics paragraph introducing an abbreviation once and building a causal chain.
+inline_facts:
+  - id: rfi-flagging
+    statement: Terrestrial transmitters inject narrowband radio-frequency interference (RFI) orders of magnitude brighter than astronomical sources.
+    source: domain knowledge
+    verified_by: human
+  - id: cleanband-mad
+    statement: cleanband applies scale-invariant median absolute deviation filtering along time and frequency axes on visibility cubes.
+    source: cleanband documentation
+    verified_by: human
+inline_glossary:
+  - term: RFI
+    definition: Radio-frequency interference from terrestrial or orbital transmitters contaminating astronomical observations.
+    aliases_allowed: [radio-frequency interference]
+text: >-
+  Radio interferometers record faint astronomical signals alongside narrowband
+  radio-frequency interference (RFI) from terrestrial and satellite
+  transmitters. Because RFI can exceed celestial flux by six orders of
+  magnitude, unflagged channels corrupt gain calibration across the entire
+  band. cleanband flags contaminated time-frequency cells using median absolute
+  deviation thresholds computed over sliding windows. On archival L-band
+  observations, the filter recovers clean bandpass solutions without masking
+  narrow spectral line emission.
+document:
+  id: clean-radio-interferometry
+  audience: Radio astronomers and observational pipeline engineers.
+  takeaway: cleanband flags narrowband RFI automatically while preserving spectral line emission.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: cleanband removes narrowband RFI before calibration without masking narrow astronomical lines.
+      link: {to: parent, rel: opens, why: "Summarizes the RFI flagging tool."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: cleanband flags bright RFI automatically while keeping spectral lines intact.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Radio interferometers record faint astronomical signals
+                alongside narrowband radio-frequency interference (RFI) from
+                terrestrial and satellite transmitters.
+              claim: Radio interferometer observations are mixed with narrowband RFI.
+              adds: Introduces the domain and defines RFI.
+              link: {to: parent, rel: opens, why: "Sets the observational context."}
+              facts: [rfi-flagging]
+              defines: [RFI]
+            - id: s1
+              text: >-
+                Because RFI can exceed celestial flux by six orders of
+                magnitude, unflagged channels corrupt gain calibration across
+                the entire band.
+              claim: Bright unflagged RFI corrupts wideband gain calibration.
+              adds: Explains why flagging must happen before calibration.
+              link: {to: s0, rel: raises, why: "Quantifies the calibration damage caused by RFI."}
+              facts: [rfi-flagging]
+            - id: s2
+              text: >-
+                cleanband flags contaminated time-frequency cells using median
+                absolute deviation thresholds computed over sliding windows.
+              claim: cleanband flags RFI cells with sliding-window MAD thresholds.
+              adds: Names the software and flagging algorithm.
+              link: {to: s1, rel: answers, why: "Supplies an automated flagger to protect calibration."}
+              facts: [cleanband-mad]
+            - id: s3
+              text: >-
+                On archival L-band observations, the filter recovers clean
+                bandpass solutions without masking narrow spectral line
+                emission.
+              claim: cleanband restores bandpass calibration while preserving narrow spectral lines.
+              adds: Gives concrete empirical evidence on L-band data.
+              link: {to: s2, rel: supports, why: "Demonstrates that the filter achieves selectivity on real data."}
+              facts: [cleanband-mad]
+expect: []

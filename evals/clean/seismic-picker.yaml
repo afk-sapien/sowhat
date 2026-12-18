@@ -1,0 +1,76 @@
+id: clean-seismic-picker
+kind: clean
+mode: structured
+note: Clean seismology paragraph with concrete example (`exemplifies`).
+inline_facts:
+  - id: stalta-noise
+    statement: Short-term/long-term average (STA/LTA) triggers miss low-magnitude aftershocks during elevated coda noise.
+    source: domain knowledge
+    verified_by: human
+  - id: phasepick-net
+    statement: phasepick runs a lightweight 1D convolutional picker for P- and S-wave arrivals on continuous 100 Hz waveforms.
+    source: phasepick documentation
+    verified_by: human
+inline_glossary:
+  - term: STA/LTA
+    definition: Short-term average over long-term average amplitude ratio trigger used for seismic event detection.
+text: >-
+  Dense seismic arrays record thousands of small aftershocks in the days
+  following a mainshock. Conventional short-term/long-term average (STA/LTA)
+  triggers miss low-amplitude arrivals whenever overlapping coda waves elevate
+  background noise. phasepick detects P- and S-wave arrivals with a lightweight
+  one-dimensional convolutional network operating directly on continuous 100 Hz
+  waveforms. In a 2019 Ridgecrest sequence benchmark, it recovered 42 percent
+  more relocated aftershocks than STA/LTA at the same false-trigger rate.
+document:
+  id: clean-seismic-picker
+  audience: Seismologists and geophysical monitoring engineers.
+  takeaway: phasepick recovers substantially more aftershocks in noisy sequences than STA/LTA triggers.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: phasepick improves P- and S-wave arrival recovery in noisy aftershock sequences over STA/LTA.
+      link: {to: parent, rel: opens, why: "Introduces the seismic arrival picker."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: phasepick outperforms STA/LTA on noisy aftershock sequences using a lightweight 1D CNN.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Dense seismic arrays record thousands of small aftershocks in
+                the days following a mainshock.
+              claim: Dense arrays capture thousands of post-mainshock aftershocks.
+              adds: Introduces the seismic monitoring scenario.
+              link: {to: parent, rel: opens, why: "Sets the aftershock-catalog context."}
+            - id: s1
+              text: >-
+                Conventional short-term/long-term average (STA/LTA) triggers
+                miss low-amplitude arrivals whenever overlapping coda waves
+                elevate background noise.
+              claim: STA/LTA triggers miss weak arrivals in high coda noise.
+              adds: Defines STA/LTA and identifies its failure mode.
+              link: {to: s0, rel: raises, why: "Explains why standard triggers lose events in dense sequences."}
+              facts: [stalta-noise]
+              defines: [STA/LTA]
+            - id: s2
+              text: >-
+                phasepick detects P- and S-wave arrivals with a lightweight
+                one-dimensional convolutional network operating directly on
+                continuous 100 Hz waveforms.
+              claim: phasepick picks P- and S-wave arrivals from continuous 100 Hz waveforms via a 1D CNN.
+              adds: Names the software and its picking architecture.
+              link: {to: s1, rel: answers, why: "Replaces amplitude-ratio triggering with learned waveform picking."}
+              facts: [phasepick-net]
+            - id: s3
+              text: >-
+                In a 2019 Ridgecrest sequence benchmark, it recovered 42
+                percent more relocated aftershocks than STA/LTA at the same
+                false-trigger rate.
+              claim: phasepick recovered 42 percent more aftershocks than STA/LTA on Ridgecrest data at matched false triggers.
+              adds: Gives a concrete quantitative benchmark result.
+              link: {to: s2, rel: exemplifies, why: "Provides concrete evidence on a real aftershock sequence."}
+              facts: [phasepick-net]
+expect: []

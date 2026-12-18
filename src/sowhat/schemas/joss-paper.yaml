@@ -1,0 +1,23 @@
+name: joss-paper
+description: Journal of Open Source Software (JOSS) short research software paper.
+budget: {min_words: 750, max_words: 1750}
+sections:
+  - heading: Summary
+    required: true
+    roles: [overview, context, need, software, scope, distinctive]
+  - heading: Statement of need
+    required: true
+    roles: [problem, failure, gap, audience]
+  - heading: State of the field
+    required: true
+    roles: [survey, build-vs-contribute]
+  - heading: Software design
+    required: true
+    roles: [model, tradeoff]
+    excludes: [api-reference]
+  - heading: Research impact statement
+    required: true
+    roles: [evidence]
+  - heading: AI usage disclosure
+    required: true
+    roles: [use, verification]

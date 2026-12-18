@@ -1,0 +1,33 @@
+id: false-fluent
+kind: fault
+mode: structured
+note: Reads well. Instruments measure m/z, not mass, and masses alone do not determine a sequence.
+facts: [ms-measures-mz]
+text: >-
+  Mass spectrometry-based proteomics uses the measured masses of peptides and
+  their fragments to identify amino acid sequences.
+document:
+  id: case-false-fluent
+  audience: Computational scientists and proteomics researchers.
+  takeaway: Mass spectrometry proteomics identifies peptides from measured ion signals.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: Proteomics identifies amino acid sequences from mass spectrometry measurements.
+      link: {to: parent, rel: opens, why: "Introduces the field."}
+      paragraphs:
+        - id: p1
+          claim: Mass spectrometry identifies amino acid sequences from peptide measurements.
+          link: {to: parent, rel: opens, why: "Opens the summary."}
+          sentences:
+            - id: s0
+              text: >-
+                Mass spectrometry-based proteomics uses the measured masses of
+                peptides and their fragments to identify amino acid sequences.
+              claim: Proteomics uses measured masses of peptides and fragments to identify sequences.
+              adds: Introduces the field and what mass spectrometers measure.
+              link: {to: parent, rel: opens, why: "Sets domain context for the reader."}
+              facts: [ms-measures-mz]
+expect:
+  - {code: F01, sentence: 0, node: s0}
+  - {code: F04, sentence: 0, node: s0}

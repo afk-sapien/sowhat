@@ -1,0 +1,49 @@
+id: overclaim
+kind: fault
+mode: structured
+note: >-
+  Universal claim ('every operation ... preserve it') contradicts the fact ledger,
+  which explicitly notes digestion drops parent charge, labile modifications, and
+  unlocalized modifications.
+facts: [digest-drops, pt-proforma-model]
+glossary: [ProForma]
+text: >-
+  Proteomics workflows chain digestion, modification enumeration, and fragment
+  ion calculation in a single script. Because annotations must survive the
+  entire pipeline, researchers need every operation to read the full ProForma
+  annotation and preserve it.
+document:
+  id: case-overclaim
+  audience: Proteomics researchers.
+  takeaway: Sequence operations must handle ProForma annotations predictably.
+  sections:
+    - id: design
+      heading: Software design
+      claim: Sequence operations preserve ProForma annotations across pipelines.
+      link: {to: parent, rel: opens, why: "Describes the annotation contract."}
+      paragraphs:
+        - id: p1
+          role: model
+          claim: Chained workflows require operations to handle ProForma annotations consistently.
+          link: {to: parent, rel: opens, why: "Explains the pipeline requirement."}
+          sentences:
+            - id: s0
+              text: >-
+                Proteomics workflows chain digestion, modification enumeration,
+                and fragment ion calculation in a single script.
+              claim: Proteomics workflows chain digestion, modification, and fragmentation in one script.
+              adds: Describes a typical chained workflow.
+              link: {to: parent, rel: opens, why: "Sets up the chained operation context."}
+            - id: s1
+              text: >-
+                Because annotations must survive the entire pipeline,
+                researchers need every operation to read the full ProForma
+                annotation and preserve it.
+              claim: Every operation reads and preserves the full ProForma annotation.
+              adds: Asserts universal annotation preservation across all operations.
+              link: {to: s0, rel: results, why: "Claims universal preservation is needed for chaining."}
+              facts: [pt-proforma-model, digest-drops]
+              defines: [ProForma]
+expect:
+  - {code: F03, sentence: 1, node: s1}
+  - {code: F01, sentence: 1, node: s1}

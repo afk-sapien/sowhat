@@ -1,0 +1,74 @@
+id: clean-single-cell-qc
+kind: clean
+mode: structured
+note: Clean bioinformatics paragraph using passive voice intentionally in s0 for topic focus.
+inline_facts:
+  - id: doublet-bias
+    statement: Droplet-based single-cell RNA-seq encapsulates two cells in one droplet at rates proportional to loading density, producing spurious intermediate clusters.
+    source: domain knowledge
+    verified_by: human
+  - id: doubletsieve-sim
+    statement: doubletsieve simulates synthetic doublets from observed count matrices and scores each barcode by k-nearest-neighbor density.
+    source: doubletsieve documentation
+    verified_by: human
+text: >-
+  In droplet-based single-cell RNA sequencing, two cells are occasionally
+  captured in the same droplet and assigned a single barcode. Left unfiltered,
+  these doublets appear as spurious transitional cell states that distort
+  trajectory inference. doubletsieve detects them by simulating synthetic
+  doublets directly from the observed count matrix and scoring each barcode's
+  neighborhood density. Unlike fixed gene-count thresholds, this empirical
+  score adapts to tissues whose real cell types differ tenfold in total RNA
+  content.
+document:
+  id: clean-single-cell-qc
+  audience: Computational biologists analyzing single-cell transcriptomics.
+  takeaway: doubletsieve identifies droplet doublets without failing on heterogeneous RNA-content tissues.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: doubletsieve detects droplet doublets empirically across tissues with varying RNA content.
+      link: {to: parent, rel: opens, why: "Summarizes the doublet detection tool."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: doubletsieve identifies spurious droplet doublets using empirical simulation rather than fixed thresholds.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                In droplet-based single-cell RNA sequencing, two cells are
+                occasionally captured in the same droplet and assigned a single
+                barcode.
+              claim: Droplet single-cell RNA-seq occasionally merges two cells under one barcode.
+              adds: Introduces the experimental artifact.
+              link: {to: parent, rel: opens, why: "Explains the physical origin of doublets."}
+              facts: [doublet-bias]
+            - id: s1
+              text: >-
+                Left unfiltered, these doublets appear as spurious transitional
+                cell states that distort trajectory inference.
+              claim: Unfiltered doublets mimic transitional states and corrupt trajectory inference.
+              adds: Explains why doublets harm downstream biology.
+              link: {to: s0, rel: raises, why: "Shows the analytical failure caused by co-encapsulated cells."}
+              facts: [doublet-bias]
+            - id: s2
+              text: >-
+                doubletsieve detects them by simulating synthetic doublets
+                directly from the observed count matrix and scoring each
+                barcode's neighborhood density.
+              claim: doubletsieve scores barcodes against simulated doublets in count space.
+              adds: Names the software and its detection mechanism.
+              link: {to: s1, rel: answers, why: "Provides a method to flag doublets before trajectory analysis."}
+              facts: [doubletsieve-sim]
+            - id: s3
+              text: >-
+                Unlike fixed gene-count thresholds, this empirical score adapts
+                to tissues whose real cell types differ tenfold in total RNA
+                content.
+              claim: Empirical scoring handles tissues with large baseline RNA differences where fixed thresholds fail.
+              adds: Contrasts the method with simpler threshold filtering.
+              link: {to: s2, rel: contrasts, why: "Justifies synthetic simulation over simple count cutoffs."}
+              facts: [doubletsieve-sim]
+expect: []

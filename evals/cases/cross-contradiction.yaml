@@ -1,0 +1,79 @@
+id: cross-contradiction
+kind: fault
+mode: structured
+note: >-
+  Summary claims every operation reads and returns the same annotation object;
+  Software design states the functional API returns plain Python values.
+facts: [pt-proforma-model, pt-functional-api]
+glossary: [ProForma]
+text: >-
+  # Summary
+
+  peptacular provides proteomics sequence calculations in Python. Every
+  operation reads and returns the same ProForma annotation object so calls
+  compose directly.
+
+  # Software design
+
+  peptacular exposes both an object-oriented ProFormaAnnotation class and a
+  functional API. For lightweight scripting, the functional API accepts strings
+  and returns plain Python floats, lists, and dictionaries instead of
+  annotation objects.
+document:
+  id: case-cross-contradiction
+  audience: Python developers in proteomics.
+  takeaway: peptacular offers composable ProForma sequence calculations in Python.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: Every peptacular operation reads and returns the same ProForma annotation object.
+      link: {to: parent, rel: opens, why: "Summarizes the library design."}
+      paragraphs:
+        - id: sum-p1
+          role: software
+          claim: peptacular operations compose because every operation returns the same annotation object.
+          link: {to: parent, rel: opens, why: "Introduces the library."}
+          sentences:
+            - id: sum-s0
+              text: peptacular provides proteomics sequence calculations in Python.
+              claim: peptacular provides proteomics sequence calculations in Python.
+              adds: Names the software and domain.
+              link: {to: parent, rel: opens, why: "Opens the summary."}
+            - id: sum-s1
+              text: >-
+                Every operation reads and returns the same ProForma annotation
+                object so calls compose directly.
+              claim: Every operation reads and returns the same ProForma annotation object.
+              adds: Claims uniform return type across all operations.
+              link: {to: sum-s0, rel: elaborates, why: "Explains how operations compose."}
+              facts: [pt-proforma-model]
+              defines: [ProForma]
+    - id: design
+      heading: Software design
+      claim: peptacular provides both an annotation class and a functional API returning plain Python values.
+      link: {to: summary, rel: elaborates, why: "Details the API layers introduced in the summary."}
+      paragraphs:
+        - id: des-p1
+          role: model
+          claim: The functional API returns plain Python values rather than annotation objects.
+          link: {to: parent, rel: opens, why: "Describes the two API styles."}
+          sentences:
+            - id: des-s0
+              text: >-
+                peptacular exposes both an object-oriented ProFormaAnnotation
+                class and a functional API.
+              claim: peptacular exposes both an object-oriented class and a functional API.
+              adds: Names the two API surfaces.
+              link: {to: parent, rel: opens, why: "Introduces the dual API."}
+              facts: [pt-functional-api]
+            - id: des-s1
+              text: >-
+                For lightweight scripting, the functional API accepts strings
+                and returns plain Python floats, lists, and dictionaries
+                instead of annotation objects.
+              claim: The functional API returns plain Python values instead of annotation objects.
+              adds: Specifies the return types of the functional API.
+              link: {to: des-s0, rel: elaborates, why: "Explains what the functional API returns."}
+              facts: [pt-functional-api]
+expect:
+  - {code: X04, node: design}

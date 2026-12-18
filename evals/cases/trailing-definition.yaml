@@ -1,0 +1,44 @@
+id: trailing-definition
+kind: fault
+mode: structured
+note: Paragraph ends on a trailing glossary definition instead of making a claim about the subject.
+facts: [pt-mass, pt-proforma-model]
+glossary: [ProForma]
+text: >-
+  peptacular computes peptide mass, m/z, isotope envelopes, and fragment ions in
+  Python. It models amino acid sequences in ProForma 2.1 notation, the standard
+  method for representing modified sequences.
+document:
+  id: case-trailing-definition
+  audience: Computational scientists.
+  takeaway: peptacular performs proteomics calculations using ProForma 2.1.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular performs proteomics calculations on ProForma 2.1 sequences.
+      link: {to: parent, rel: opens, why: "Summarizes the software."}
+      paragraphs:
+        - id: p1
+          claim: peptacular computes peptide properties on ProForma 2.1 sequences.
+          link: {to: parent, rel: opens, why: "Opens the summary."}
+          sentences:
+            - id: s0
+              text: >-
+                peptacular computes peptide mass, m/z, isotope envelopes, and
+                fragment ions in Python.
+              claim: peptacular computes core mass spectrometry properties in Python.
+              adds: Names the software and its primary outputs.
+              link: {to: parent, rel: opens, why: "Introduces the library."}
+              facts: [pt-mass]
+            - id: s1
+              text: >-
+                It models amino acid sequences in ProForma 2.1 notation, the
+                standard method for representing modified sequences.
+              claim: peptacular represents sequences using ProForma 2.1.
+              adds: Names the internal sequence notation.
+              link: {to: s0, rel: elaborates, why: "Names the sequence representation used."}
+              facts: [pt-proforma-model]
+              defines: [ProForma]
+expect:
+  - {code: S12, sentence: 1, node: s1}
+  - {code: P06, node: p1}

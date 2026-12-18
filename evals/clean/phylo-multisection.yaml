@@ -1,0 +1,156 @@
+id: clean-phylo-multisection
+kind: clean
+mode: structured
+note: Clean three-section document (Summary, Statement of need, Software design) where each section adds distinct argument.
+inline_facts:
+  - id: mcmc-ess
+    statement: Phylogenetic Markov chain Monte Carlo (MCMC) analyses require verifying convergence across tree topology as well as scalar parameters.
+    source: domain knowledge
+    verified_by: human
+  - id: splitdiag-core
+    statement: splitdiag computes split-frequency diagnostics and pseudo-ESS directly from Newick and Nexus posterior tree files.
+    source: splitdiag documentation
+    verified_by: human
+  - id: splitdiag-bitset
+    statement: splitdiag encodes each bipartition as a fixed-width integer bitset to compare millions of trees without string hashing overhead.
+    source: splitdiag design doc
+    verified_by: human
+inline_glossary:
+  - term: MCMC
+    definition: Markov chain Monte Carlo sampling used to approximate Bayesian posterior distributions.
+text: >-
+  # Summary
+
+  Bayesian phylogenetics approximates posterior distributions over evolutionary
+  trees using Markov chain Monte Carlo (MCMC) sampling. splitdiag evaluates
+  whether independent chains have converged on the same tree topology by
+  computing split-frequency differences and topology effective sample sizes
+  directly from Newick and Nexus outputs.
+
+  # Statement of need
+
+  Standard trace viewers monitor scalar quantities such as likelihood and
+  branch-length sums, leaving tree-topology mixing unverified. Two chains can
+  display identical scalar traces while exploring disjoint clades, causing
+  analysts to report unsupported consensus trees. Automating topology checks in
+  a command-line tool lets multi-locus studies gate downstream summarization on
+  reproducible convergence criteria.
+
+  # Software design
+
+  splitdiag maps taxon names once at startup and encodes every tree bipartition
+  as a fixed-width integer bitset. Bitset keys replace repeated Newick string
+  normalization, cutting memory use during million-tree posterior scans. All
+  metrics stream in a single pass per file so multi-gigabyte Nexus logs do not
+  require loading every tree into memory simultaneously.
+document:
+  id: clean-phylo-multisection
+  audience: Evolutionary biologists running Bayesian phylogenetic analyses.
+  takeaway: splitdiag provides fast, streaming tree-topology convergence diagnostics that scalar trace viewers miss.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: splitdiag diagnoses MCMC tree-topology convergence directly from posterior tree files.
+      link: {to: parent, rel: opens, why: "Introduces the tool and its diagnostic outputs."}
+      budget: {max_words: 80}
+      paragraphs:
+        - id: sum-p1
+          role: overview
+          claim: splitdiag measures topological MCMC convergence directly on Newick and Nexus tree files.
+          link: {to: parent, rel: opens, why: "Single summary paragraph."}
+          sentences:
+            - id: sum-s0
+              text: >-
+                Bayesian phylogenetics approximates posterior distributions
+                over evolutionary trees using Markov chain Monte Carlo (MCMC)
+                sampling.
+              claim: Bayesian phylogenetics uses MCMC to approximate posterior tree distributions.
+              adds: Establishes the domain and defines MCMC.
+              link: {to: parent, rel: opens, why: "Sets the methodological context."}
+              facts: [mcmc-ess]
+              defines: [MCMC]
+            - id: sum-s1
+              text: >-
+                splitdiag evaluates whether independent chains have converged
+                on the same tree topology by computing split-frequency
+                differences and topology effective sample sizes directly from
+                Newick and Nexus outputs.
+              claim: splitdiag checks topological convergence via split frequencies and topology ESS from standard tree files.
+              adds: Names the software, metrics, and supported input formats.
+              link: {to: sum-s0, rel: elaborates, why: "Names the tool that diagnoses convergence of those MCMC chains."}
+              facts: [splitdiag-core]
+    - id: need
+      heading: Statement of need
+      claim: Scalar trace diagnostics miss topological non-convergence, motivating automated topology checks.
+      link: {to: summary, rel: supports, why: "Explains why dedicated topology diagnostics are needed."}
+      budget: {max_words: 90}
+      paragraphs:
+        - id: need-p1
+          role: problem
+          claim: Scalar trace viewers fail to catch chains trapped in disjoint tree topologies.
+          link: {to: parent, rel: opens, why: "Explains the failure of existing scalar tools."}
+          sentences:
+            - id: need-s0
+              text: >-
+                Standard trace viewers monitor scalar quantities such as
+                likelihood and branch-length sums, leaving tree-topology mixing
+                unverified.
+              claim: Standard viewers inspect scalar parameters without checking tree-topology mixing.
+              adds: Identifies the blind spot in existing tools.
+              link: {to: parent, rel: opens, why: "Pinpoints the gap in current practice."}
+              facts: [mcmc-ess]
+            - id: need-s1
+              text: >-
+                Two chains can display identical scalar traces while exploring
+                disjoint clades, causing analysts to report unsupported
+                consensus trees.
+              claim: Chains with matching scalar traces can still disagree on clades, corrupting consensus trees.
+              adds: Gives the concrete scientific failure mode.
+              link: {to: need-s0, rel: results, why: "Shows the biological consequence of ignoring topology mixing."}
+              facts: [mcmc-ess]
+            - id: need-s2
+              text: >-
+                Automating topology checks in a command-line tool lets
+                multi-locus studies gate downstream summarization on
+                reproducible convergence criteria.
+              claim: A CLI topology diagnostic enables automated convergence gating in multi-locus pipelines.
+              adds: States why a scriptable CLI addresses the workflow need.
+              link: {to: need-s1, rel: answers, why: "Shows how automated CLI checks prevent summarizing unconverged chains."}
+              facts: [splitdiag-core]
+    - id: design
+      heading: Software design
+      claim: Bitset bipartition encoding and single-pass streaming keep memory low on million-tree posteriors.
+      link: {to: need, rel: answers, why: "Explains how splitdiag handles large multi-locus tree archives efficiently."}
+      budget: {max_words: 90}
+      paragraphs:
+        - id: des-p1
+          role: model
+          claim: Integer bitsets and streaming scans eliminate string overhead and full-file memory loads.
+          link: {to: parent, rel: opens, why: "Describes the core representation and I/O strategy."}
+          sentences:
+            - id: des-s0
+              text: >-
+                splitdiag maps taxon names once at startup and encodes every
+                tree bipartition as a fixed-width integer bitset.
+              claim: splitdiag encodes bipartitions as fixed-width integer bitsets after one taxon-index pass.
+              adds: Introduces the bitset representation.
+              link: {to: parent, rel: opens, why: "States the key representation choice."}
+              facts: [splitdiag-bitset]
+            - id: des-s1
+              text: >-
+                Bitset keys replace repeated Newick string normalization,
+                cutting memory use during million-tree posterior scans.
+              claim: Bitset keys avoid repeated string normalization and reduce memory overhead.
+              adds: Explains the performance benefit of bitsets.
+              link: {to: des-s0, rel: results, why: "Links the representation to reduced memory and string work."}
+              facts: [splitdiag-bitset]
+            - id: des-s2
+              text: >-
+                All metrics stream in a single pass per file so multi-gigabyte
+                Nexus logs do not require loading every tree into memory
+                simultaneously.
+              claim: Single-pass streaming lets splitdiag process multi-gigabyte Nexus files without full loading.
+              adds: Explains the streaming I/O design.
+              link: {to: des-s1, rel: continues, why: "Adds the complementary I/O strategy keeping peak RAM bounded."}
+              facts: [splitdiag-bitset]
+expect: []

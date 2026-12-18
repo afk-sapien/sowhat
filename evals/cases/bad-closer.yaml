@@ -1,0 +1,70 @@
+id: bad-closer
+kind: fault
+mode: structured
+note: >-
+  Closing sentence has wrong subject ('The sequence' instead of ProForma/peptacular),
+  restates the three inputs from sentence 1, reduces ProForma to a narrow label,
+  drifts from 'isotope composition' to 'isotope labels', and leaves 'them' ambiguous.
+facts: [ms-measures-mz, pt-mass, pt-proforma-model]
+glossary: [ProForma, isotope composition, m/z]
+text: >-
+  Mass spectrometry-based proteomics identifies peptides from the m/z values of
+  their ions and fragments. Relating those values to an amino acid sequence
+  requires calculations that account for chemical modifications, charge states,
+  and isotope composition. peptacular is a Python library that performs these
+  calculations. The sequence carries its modifications, charge, and isotope
+  labels in ProForma 2.1, the standard proteomics notation, so the calculations
+  include them.
+document:
+  id: case-bad-closer
+  audience: Computational scientists.
+  takeaway: peptacular uses ProForma 2.1 to carry annotations through proteomics calculations.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular performs proteomics calculations using ProForma 2.1.
+      link: {to: parent, rel: opens, why: "Summarizes the software."}
+      paragraphs:
+        - id: p1
+          claim: peptacular computes sequence properties on ProForma 2.1 representations.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Mass spectrometry-based proteomics identifies peptides from the
+                m/z values of their ions and fragments.
+              claim: Proteomics identifies peptides from ion m/z values.
+              adds: Introduces the domain measurement.
+              link: {to: parent, rel: opens, why: "Sets domain context."}
+              facts: [ms-measures-mz]
+              defines: [m/z]
+            - id: s1
+              text: >-
+                Relating those values to an amino acid sequence requires
+                calculations that account for chemical modifications, charge
+                states, and isotope composition.
+              claim: Sequence calculations must account for modifications, charge states, and isotope composition.
+              adds: States the three required inputs.
+              link: {to: s0, rel: raises, why: "Measured m/z values need sequence calculations."}
+            - id: s2
+              text: peptacular is a Python library that performs these calculations.
+              claim: peptacular performs the required sequence calculations.
+              adds: Names the software.
+              link: {to: s1, rel: answers, why: "Names the tool meeting the calculation need."}
+              facts: [pt-mass]
+            - id: s3
+              text: >-
+                The sequence carries its modifications, charge, and isotope
+                labels in ProForma 2.1, the standard proteomics notation, so the
+                calculations include them.
+              claim: ProForma 2.1 carries sequence annotations so calculations include them.
+              adds: Introduces ProForma 2.1 as the annotation notation.
+              link: {to: s2, rel: results, why: "Explains how calculations receive annotations."}
+              facts: [pt-proforma-model]
+              defines: [ProForma]
+expect:
+  - {code: S06, sentence: 3, node: s3}
+  - {code: S02, sentence: 3, node: s3}
+  - {code: S13, sentence: 3, node: s3}
+  - {code: S15, sentence: 3, node: s3}
+  - {code: S09, sentence: 3, node: s3}

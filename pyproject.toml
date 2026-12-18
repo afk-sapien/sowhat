@@ -1,0 +1,40 @@
+[project]
+name = "sowhat"
+version = "0.1.0"
+description = "Structured prose with checkable intent"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9,<3",
+    "ruamel.yaml>=0.18,<1",
+    "typer>=0.12,<1",
+]
+
+[project.scripts]
+sowhat = "sowhat.cli:app"
+sowhat-mcp = "sowhat.mcp_server:serve_stdio"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<10",
+    "ruff>=0.8,<1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sowhat"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

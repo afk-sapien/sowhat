@@ -1,0 +1,9 @@
+id: peptacular-joss
+title: "peptacular: A Python Library for Proteomics Sequence Calculations"
+schema: joss-paper
+audience: Computational scientists and proteomics researchers familiar with Python; non-specialists may not know ProForma notation.
+takeaway: peptacular performs proteomics sequence calculations and transformations on one shared ProForma 2.1 representation so operations compose cleanly.
+budget: {min_words: 750, max_words: 1750}
+bibliography: paper.bib
+sections:
+  - summary.yaml

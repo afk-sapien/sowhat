@@ -1,0 +1,72 @@
+id: ignored-setup
+kind: fault
+mode: structured
+note: >-
+  Sentence 2 lists three inputs (modifications, charge states, isotope composition).
+  Sentence 3 ignores them and starts a feature catalog; sentences 3-5 never use the list.
+facts: [ms-measures-mz, pt-mass, pt-digest, pt-modify]
+glossary: [m/z, ProForma]
+text: >-
+  Mass spectrometry-based proteomics identifies peptides and proteins from the
+  mass-to-charge ratios (m/z) of their ions and fragments. Relating those values
+  to an amino acid sequence requires calculations that account for chemical
+  modifications, charge states, and isotope composition. peptacular is a Python
+  library for peptide and protein sequence analysis. It digests proteins with
+  configurable enzyme rules. It also provides utilities for formatting and
+  converting sequence strings.
+document:
+  id: case-ignored-setup
+  audience: Computational scientists and proteomics researchers.
+  takeaway: peptacular performs the sequence calculations proteomics requires.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular supports proteomics sequence calculations.
+      link: {to: parent, rel: opens, why: "Introduces the library."}
+      paragraphs:
+        - id: p1
+          claim: Proteomics needs calculations on modified, charged sequences, and peptacular provides sequence tools.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Mass spectrometry-based proteomics identifies peptides and
+                proteins from the mass-to-charge ratios (m/z) of their ions and
+                fragments.
+              claim: Proteomics identifies peptides from ion m/z values.
+              adds: Introduces the field and measurement.
+              link: {to: parent, rel: opens, why: "Sets domain context."}
+              facts: [ms-measures-mz]
+              defines: [m/z]
+            - id: s1
+              text: >-
+                Relating those values to an amino acid sequence requires
+                calculations that account for chemical modifications, charge
+                states, and isotope composition.
+              claim: Relating m/z to sequences requires accounting for modifications, charge states, and isotope composition.
+              adds: Names the three calculation inputs needed.
+              link: {to: s0, rel: raises, why: "Measured m/z values require sequence calculations."}
+            - id: s2
+              text: >-
+                peptacular is a Python library for peptide and protein sequence
+                analysis.
+              claim: peptacular is a Python library for sequence analysis.
+              adds: Introduces the library name.
+              link: {to: s1, rel: answers, why: "Names a library for sequence analysis."}
+            - id: s3
+              text: It digests proteins with configurable enzyme rules.
+              claim: peptacular digests proteins using enzyme rules.
+              adds: Adds enzymatic digestion capability.
+              link: {to: s2, rel: continues, why: "Lists first feature of the library."}
+              facts: [pt-digest]
+            - id: s4
+              text: >-
+                It also provides utilities for formatting and converting
+                sequence strings.
+              claim: peptacular formats and converts sequence strings.
+              adds: Adds string conversion utilities.
+              link: {to: s3, rel: continues, why: "Lists another feature of the library."}
+expect:
+  - {code: L09, sentence: 1, node: s1}
+  - {code: L02, sentence: 2, node: s2}
+  - {code: P05, node: p1}

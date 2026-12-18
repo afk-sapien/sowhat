@@ -1,0 +1,83 @@
+id: clean-peptacular-summary
+kind: clean
+mode: structured
+note: Worked example from SPEC.md Section 4.5; tight opens->raises->answers->continues->results arc.
+facts: [ms-measures-mz, pt-mass, pt-fragment, pt-isotope, pt-digest, pt-modify, pt-proforma-model]
+glossary: [m/z, ProForma]
+text: >-
+  Mass spectrometry-based proteomics identifies peptides and proteins from the
+  mass-to-charge ratios (m/z) of their ions and fragments. Relating those
+  values to an amino acid sequence requires calculations that account for
+  chemical modifications, charge states, and isotope composition [@angel-2012].
+  peptacular is a Python library that performs these calculations, returning
+  the mass, m/z, isotope envelope, and fragment ions of a sequence. It also
+  transforms sequences, digesting proteins into peptides and enumerating their
+  modified forms. peptacular represents every sequence in ProForma 2.1, the
+  HUPO-PSI standard notation for peptides and proteins, so the sequences one
+  operation returns are valid input to any other (\autoref{fig:workflow}).
+document:
+  id: clean-peptacular
+  audience: Computational scientists and proteomics researchers.
+  takeaway: peptacular performs proteomics calculations and transformations on one shared ProForma 2.1 representation.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular performs the sequence calculations that proteomics needs and represents every sequence in ProForma 2.1.
+      link: {to: parent, rel: opens, why: "States what the software is before any section argues for it."}
+      budget: {max_words: 120}
+      paragraphs:
+        - id: summary-p1
+          role: overview
+          claim: Proteomics needs calculations on sequences, and peptacular does them on one shared representation.
+          link: {to: parent, rel: opens, why: "The section has one paragraph."}
+          sentences:
+            - id: field-measures
+              text: >-
+                Mass spectrometry-based proteomics identifies peptides and
+                proteins from the mass-to-charge ratios (m/z) of their ions and
+                fragments.
+              claim: The field identifies peptides and proteins from m/z values of ions and fragments.
+              adds: Names the field and what its instruments measure.
+              link: {to: parent, rel: opens, why: "A non-specialist needs to know what is measured before hearing what software does."}
+              facts: [ms-measures-mz]
+              defines: [m/z]
+            - id: need-calcs
+              text: >-
+                Relating those values to an amino acid sequence requires
+                calculations that account for chemical modifications, charge
+                states, and isotope composition [@angel-2012].
+              claim: Connecting m/z values to a sequence requires calculations that depend on three properties.
+              adds: States the need and names the three inputs.
+              link: {to: field-measures, rel: raises, why: "Measured m/z values are useless until something relates them to sequences."}
+              cites: [angel-2012]
+            - id: what-it-is
+              text: >-
+                peptacular is a Python library that performs these
+                calculations, returning the mass, m/z, isotope envelope, and
+                fragment ions of a sequence.
+              claim: peptacular performs the calculations that need-calcs requires.
+              adds: Names the software and what the calculations return.
+              link: {to: need-calcs, rel: answers, why: "need-calcs states a need. This is the software that meets it."}
+              facts: [pt-mass, pt-fragment, pt-isotope]
+            - id: transforms
+              text: >-
+                It also transforms sequences, digesting proteins into peptides
+                and enumerating their modified forms.
+              claim: peptacular also transforms sequences.
+              adds: The second kind of work, with two examples.
+              link: {to: what-it-is, rel: continues, why: "Second of two kinds of work the library does."}
+              facts: [pt-digest, pt-modify]
+            - id: one-representation
+              text: >-
+                peptacular represents every sequence in ProForma 2.1, the
+                HUPO-PSI standard notation for peptides and proteins, so the
+                sequences one operation returns are valid input to any other
+                (\autoref{fig:workflow}).
+              claim: One ProForma representation lets the output of one operation feed any other.
+              adds: Names ProForma and the consequence of sharing it.
+              link: {to: transforms, rel: results, why: "Calculations and transformations compose because both use one representation."}
+              also:
+                - {to: what-it-is, rel: results, why: "Same consequence for the calculations."}
+              facts: [pt-proforma-model]
+              defines: [ProForma]
+expect: []

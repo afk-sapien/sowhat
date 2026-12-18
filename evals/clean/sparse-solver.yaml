@@ -1,0 +1,92 @@
+id: clean-sparse-solver
+kind: clean
+mode: structured
+note: Clean numerical linear algebra summary with explicit scope boundary (`limits`).
+inline_facts:
+  - id: fem-sparse
+    statement: Finite-element discretizations of elliptic PDEs yield large sparse symmetric positive-definite linear systems.
+    source: domain knowledge
+    verified_by: human
+  - id: krylov-pcg
+    statement: krylovkit implements matrix-free preconditioned conjugate gradient (PCG) with algebraic multigrid preconditioners.
+    source: krylovkit documentation
+    verified_by: human
+  - id: krylov-spd-limit
+    statement: krylovkit's PCG solver requires symmetric positive-definite operators; indefinite systems need MINRES or GMRES.
+    source: krylovkit documentation
+    scope: PCG solver only
+    verified_by: human
+inline_glossary:
+  - term: PCG
+    definition: Preconditioned conjugate gradient method for solving symmetric positive-definite linear systems.
+    aliases_allowed: [preconditioned conjugate gradient]
+text: >-
+  Finite-element discretizations of elliptic partial differential equations
+  produce sparse linear systems with millions of unknowns. Direct
+  factorization exhausts memory on these grids because fill-in destroys
+  sparsity. krylovkit solves these systems with a matrix-free preconditioned
+  conjugate gradient (PCG) solver paired with algebraic multigrid. Because
+  matrix entries are evaluated on the fly, memory grows linearly with mesh
+  vertices rather than quadratically. The PCG path applies only to symmetric
+  positive-definite operators; indefinite systems require the bundled GMRES
+  solver instead.
+document:
+  id: clean-sparse-solver
+  audience: Scientific computing engineers familiar with numerical linear algebra.
+  takeaway: krylovkit solves large sparse PDE systems in linear memory using matrix-free PCG.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: krylovkit solves large sparse elliptic PDE systems in linear memory while scoping PCG to SPD operators.
+      link: {to: parent, rel: opens, why: "Introduces the library and its memory advantage."}
+      budget: {max_words: 120}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: Matrix-free PCG in krylovkit avoids factorization fill-in for SPD PDE systems.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Finite-element discretizations of elliptic partial differential
+                equations produce sparse linear systems with millions of
+                unknowns.
+              claim: Finite-element elliptic PDE discretizations yield large sparse linear systems.
+              adds: Establishes the problem class and scale.
+              link: {to: parent, rel: opens, why: "Names the computational domain and system structure."}
+              facts: [fem-sparse]
+            - id: s1
+              text: >-
+                Direct factorization exhausts memory on these grids because
+                fill-in destroys sparsity.
+              claim: Direct solvers run out of memory on large grids due to fill-in.
+              adds: States why standard direct methods fail at scale.
+              link: {to: s0, rel: raises, why: "Large sparse systems cannot be factored directly without excessive fill-in."}
+            - id: s2
+              text: >-
+                krylovkit solves these systems with a matrix-free
+                preconditioned conjugate gradient (PCG) solver paired with
+                algebraic multigrid.
+              claim: krylovkit solves these systems via matrix-free PCG and algebraic multigrid.
+              adds: Introduces the software and defines PCG.
+              link: {to: s1, rel: answers, why: "Provides a memory-bounded iterative alternative to direct factorization."}
+              facts: [krylov-pcg]
+              defines: [PCG]
+            - id: s3
+              text: >-
+                Because matrix entries are evaluated on the fly, memory grows
+                linearly with mesh vertices rather than quadratically.
+              claim: Matrix-free evaluation keeps memory growth linear in mesh size.
+              adds: Quantifies the memory scaling benefit.
+              link: {to: s2, rel: results, why: "Explains the direct memory consequence of matrix-free evaluation."}
+              facts: [krylov-pcg]
+            - id: s4
+              text: >-
+                The PCG path applies only to symmetric positive-definite
+                operators; indefinite systems require the bundled GMRES solver
+                instead.
+              claim: PCG is restricted to symmetric positive-definite operators, with GMRES handling indefinite ones.
+              adds: States the mathematical scope boundary honestly.
+              link: {to: s2, rel: limits, why: "Prevents overclaiming PCG applicability to indefinite systems."}
+              facts: [krylov-spd-limit]
+expect: []

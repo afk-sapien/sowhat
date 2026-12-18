@@ -1,0 +1,10 @@
+- term: ProForma
+  definition: The HUPO-PSI standard notation for peptidoforms and proteoforms.
+  must_not_reduce_to: [modifications only, an input format]
+  aliases_allowed: [ProForma 2.1]
+- term: isotope composition
+  definition: The natural isotope distribution of a molecule.
+  not_the_same_as: [isotope labels]
+- term: m/z
+  definition: Mass-to-charge ratio of an ion.
+  aliases_allowed: [mass-to-charge ratio, mass-to-charge ratios]

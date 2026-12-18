@@ -1,0 +1,43 @@
+id: false-then
+kind: fault
+mode: structured
+note: >-
+  'Developers then implement and test this bookkeeping themselves at each step.'
+  Nothing before it causes this ('then' is a false connective) and 'this bookkeeping'
+  has no antecedent.
+text: >-
+  Proteomics pipelines combine tools written by different laboratories, each
+  with its own format for modified peptides. Developers then implement and test
+  this bookkeeping themselves at each step.
+document:
+  id: case-false-then
+  audience: Proteomics researchers and tool authors.
+  takeaway: Incompatible sequence formats force repeated manual conversion work.
+  sections:
+    - id: need
+      heading: Statement of need
+      claim: Incompatible sequence formats burden tool developers.
+      link: {to: parent, rel: opens, why: "Motivates the library."}
+      paragraphs:
+        - id: p1
+          role: problem
+          claim: Divergent tool formats impose manual conversion work on developers.
+          link: {to: parent, rel: opens, why: "States the problem."}
+          sentences:
+            - id: s0
+              text: >-
+                Proteomics pipelines combine tools written by different
+                laboratories, each with its own format for modified peptides.
+              claim: Proteomics tools use incompatible laboratory-specific formats for modified peptides.
+              adds: Introduces the format fragmentation across tools.
+              link: {to: parent, rel: opens, why: "Sets up the multi-tool format landscape."}
+            - id: s1
+              text: >-
+                Developers then implement and test this bookkeeping themselves
+                at each step.
+              claim: Developers implement and test bookkeeping manually at every pipeline step.
+              adds: Claims manual per-step developer effort.
+              link: {to: s0, rel: results, why: "Claims developer bookkeeping follows from differing formats."}
+expect:
+  - {code: L07, sentence: 1, node: s1}
+  - {code: S09, sentence: 1, node: s1}

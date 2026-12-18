@@ -1,0 +1,243 @@
+id: feature-tour
+kind: fault
+mode: structured
+note: >-
+  Software design section consists of ten identical-shape subsections linked
+  only by `continues` and exceeds its section word budget.
+text: >-
+  # Software design
+
+  ## Mass module
+  The mass module computes monoisotopic and average peptide masses from parsed sequences. It accepts amino acid strings or ProForma annotations, looks up atomic weights in bundled tables, and returns numeric totals with optional charge adjustments for downstream scripts and batch pipelines.
+
+  ## Fragment module
+  The fragment module computes theoretical b, y, and related product ions from parsed sequences. It accepts amino acid strings or ProForma annotations, applies cleavage rules along the peptide backbone, and returns ion tables with optional neutral loss offsets for downstream scripts and batch pipelines.
+
+  ## Isotope module
+  The isotope module computes natural isotope envelopes and fine-structure distributions from parsed sequences. It accepts amino acid strings or ProForma annotations, sums elemental compositions across residues and modifications, and returns peak intensity arrays with configurable resolution thresholds for downstream scripts and batch pipelines.
+
+  ## Digestion module
+  The digestion module cleaves protein sequences into peptide lists using enzyme rules from parsed sequences. It accepts amino acid strings or ProForma annotations, applies protease specificity patterns with missed cleavage limits, and returns peptide lists with optional length filters for downstream scripts and batch pipelines.
+
+  ## Modification module
+  The modification module enumerates fixed and variable post-translational modifications on parsed sequences. It accepts amino acid strings or ProForma annotations, expands combinatorial site assignments under user-defined caps, and returns modified peptidoform collections with optional mass-shift labels for downstream scripts and batch pipelines.
+
+  ## Span module
+  The span module extracts sub-sequences and residue slices while tracking positional annotations on parsed sequences. It accepts amino acid strings or ProForma annotations, computes coordinate bounds along the peptide chain, and returns sliced sequence objects with preserved local modifications for downstream scripts and batch pipelines.
+
+  ## Composition module
+  The composition module counts atoms and chemical formulas across residues and modifications in parsed sequences. It accepts amino acid strings or ProForma annotations, resolves UNIMOD and PSI-MOD delta formulas from lookup tables, and returns elemental count dictionaries with exact mass helpers for downstream scripts and batch pipelines.
+
+  ## Property module
+  The property module estimates hydrophobicity, isoelectric point, and net charge metrics on parsed sequences. It accepts amino acid strings or ProForma annotations, applies standard physicochemical scales across residue positions, and returns scalar scores or sliding-window profiles for downstream scripts and batch pipelines.
+
+  ## Format module
+  The format module converts sequence representations between ProForma 2.1 and legacy search engine dialects on parsed sequences. It accepts amino acid strings or ProForma annotations, normalizes modification tags and terminal markers, and returns serialized strings with validation warnings for downstream scripts and batch pipelines.
+
+  ## Search module
+  The search module matches motif patterns and regular expressions against protein databases using parsed sequences. It accepts amino acid strings or ProForma annotations, scans canonical and ambiguous residue codes, and returns coordinate hit lists with flanking context strings for downstream scripts and batch pipelines.
+document:
+  id: case-feature-tour
+  audience: JOSS reviewers and computational scientists.
+  takeaway: peptacular is structured around a shared sequence model and key architectural tradeoffs.
+  sections:
+    - id: design
+      heading: Software design
+      claim: peptacular organizes its functionality into ten independent modules.
+      link: {to: parent, rel: opens, why: "Describes the software architecture."}
+      budget: {max_words: 350}
+      paragraphs: []
+      sections:
+        - id: mod-mass
+          heading: Mass module
+          claim: The mass module computes peptide masses from parsed sequences.
+          link: {to: parent, rel: opens, why: "First module in the catalog."}
+          paragraphs:
+            - id: p-mass
+              claim: The mass module computes monoisotopic and average masses.
+              link: {to: parent, rel: opens, why: "Describes the mass module."}
+              sentences:
+                - id: s-mass-1
+                  text: The mass module computes monoisotopic and average peptide masses from parsed sequences.
+                  claim: The mass module computes monoisotopic and average peptide masses.
+                  adds: Introduces the mass module.
+                  link: {to: parent, rel: opens, why: "Opens the mass subsection."}
+                - id: s-mass-2
+                  text: It accepts amino acid strings or ProForma annotations, looks up atomic weights in bundled tables, and returns numeric totals with optional charge adjustments for downstream scripts and batch pipelines.
+                  claim: The mass module reads sequences, looks up weights, and returns totals.
+                  adds: Describes input/output shape of the mass module.
+                  link: {to: s-mass-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-fragment
+          heading: Fragment module
+          claim: The fragment module computes theoretical product ions from parsed sequences.
+          link: {to: mod-mass, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-fragment
+              claim: The fragment module computes theoretical b and y ions.
+              link: {to: parent, rel: opens, why: "Describes the fragment module."}
+              sentences:
+                - id: s-frag-1
+                  text: The fragment module computes theoretical b, y, and related product ions from parsed sequences.
+                  claim: The fragment module computes theoretical product ions.
+                  adds: Introduces the fragment module.
+                  link: {to: parent, rel: opens, why: "Opens the fragment subsection."}
+                - id: s-frag-2
+                  text: It accepts amino acid strings or ProForma annotations, applies cleavage rules along the peptide backbone, and returns ion tables with optional neutral loss offsets for downstream scripts and batch pipelines.
+                  claim: The fragment module reads sequences, applies cleavage rules, and returns ion tables.
+                  adds: Describes input/output shape of the fragment module.
+                  link: {to: s-frag-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-isotope
+          heading: Isotope module
+          claim: The isotope module computes natural isotope envelopes from parsed sequences.
+          link: {to: mod-fragment, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-isotope
+              claim: The isotope module computes natural isotope envelopes.
+              link: {to: parent, rel: opens, why: "Describes the isotope module."}
+              sentences:
+                - id: s-iso-1
+                  text: The isotope module computes natural isotope envelopes and fine-structure distributions from parsed sequences.
+                  claim: The isotope module computes isotope envelopes.
+                  adds: Introduces the isotope module.
+                  link: {to: parent, rel: opens, why: "Opens the isotope subsection."}
+                - id: s-iso-2
+                  text: It accepts amino acid strings or ProForma annotations, sums elemental compositions across residues and modifications, and returns peak intensity arrays with configurable resolution thresholds for downstream scripts and batch pipelines.
+                  claim: The isotope module sums elemental compositions and returns peak arrays.
+                  adds: Describes input/output shape of the isotope module.
+                  link: {to: s-iso-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-digestion
+          heading: Digestion module
+          claim: The digestion module cleaves protein sequences into peptide lists.
+          link: {to: mod-isotope, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-digestion
+              claim: The digestion module cleaves proteins into peptides.
+              link: {to: parent, rel: opens, why: "Describes the digestion module."}
+              sentences:
+                - id: s-dig-1
+                  text: The digestion module cleaves protein sequences into peptide lists using enzyme rules from parsed sequences.
+                  claim: The digestion module cleaves proteins using enzyme rules.
+                  adds: Introduces the digestion module.
+                  link: {to: parent, rel: opens, why: "Opens the digestion subsection."}
+                - id: s-dig-2
+                  text: It accepts amino acid strings or ProForma annotations, applies protease specificity patterns with missed cleavage limits, and returns peptide lists with optional length filters for downstream scripts and batch pipelines.
+                  claim: The digestion module applies protease rules and returns peptide lists.
+                  adds: Describes input/output shape of the digestion module.
+                  link: {to: s-dig-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-modification
+          heading: Modification module
+          claim: The modification module enumerates post-translational modifications on sequences.
+          link: {to: mod-digestion, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-modification
+              claim: The modification module enumerates fixed and variable modifications.
+              link: {to: parent, rel: opens, why: "Describes the modification module."}
+              sentences:
+                - id: s-mod-1
+                  text: The modification module enumerates fixed and variable post-translational modifications on parsed sequences.
+                  claim: The modification module enumerates fixed and variable modifications.
+                  adds: Introduces the modification module.
+                  link: {to: parent, rel: opens, why: "Opens the modification subsection."}
+                - id: s-mod-2
+                  text: It accepts amino acid strings or ProForma annotations, expands combinatorial site assignments under user-defined caps, and returns modified peptidoform collections with optional mass-shift labels for downstream scripts and batch pipelines.
+                  claim: The modification module expands site assignments and returns peptidoforms.
+                  adds: Describes input/output shape of the modification module.
+                  link: {to: s-mod-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-span
+          heading: Span module
+          claim: The span module extracts sub-sequences while tracking positional annotations.
+          link: {to: mod-modification, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-span
+              claim: The span module slices sequences while preserving local modifications.
+              link: {to: parent, rel: opens, why: "Describes the span module."}
+              sentences:
+                - id: s-span-1
+                  text: The span module extracts sub-sequences and residue slices while tracking positional annotations on parsed sequences.
+                  claim: The span module extracts sequence slices while tracking annotations.
+                  adds: Introduces the span module.
+                  link: {to: parent, rel: opens, why: "Opens the span subsection."}
+                - id: s-span-2
+                  text: It accepts amino acid strings or ProForma annotations, computes coordinate bounds along the peptide chain, and returns sliced sequence objects with preserved local modifications for downstream scripts and batch pipelines.
+                  claim: The span module computes bounds and returns sliced sequence objects.
+                  adds: Describes input/output shape of the span module.
+                  link: {to: s-span-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-composition
+          heading: Composition module
+          claim: The composition module counts atoms and chemical formulas on sequences.
+          link: {to: mod-span, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-composition
+              claim: The composition module computes elemental counts for sequences.
+              link: {to: parent, rel: opens, why: "Describes the composition module."}
+              sentences:
+                - id: s-comp-1
+                  text: The composition module counts atoms and chemical formulas across residues and modifications in parsed sequences.
+                  claim: The composition module counts atoms and chemical formulas.
+                  adds: Introduces the composition module.
+                  link: {to: parent, rel: opens, why: "Opens the composition subsection."}
+                - id: s-comp-2
+                  text: It accepts amino acid strings or ProForma annotations, resolves UNIMOD and PSI-MOD delta formulas from lookup tables, and returns elemental count dictionaries with exact mass helpers for downstream scripts and batch pipelines.
+                  claim: The composition module resolves delta formulas and returns atom counts.
+                  adds: Describes input/output shape of the composition module.
+                  link: {to: s-comp-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-property
+          heading: Property module
+          claim: The property module estimates physicochemical metrics on sequences.
+          link: {to: mod-composition, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-property
+              claim: The property module estimates hydrophobicity, pI, and charge.
+              link: {to: parent, rel: opens, why: "Describes the property module."}
+              sentences:
+                - id: s-prop-1
+                  text: The property module estimates hydrophobicity, isoelectric point, and net charge metrics on parsed sequences.
+                  claim: The property module estimates physicochemical metrics.
+                  adds: Introduces the property module.
+                  link: {to: parent, rel: opens, why: "Opens the property subsection."}
+                - id: s-prop-2
+                  text: It accepts amino acid strings or ProForma annotations, applies standard physicochemical scales across residue positions, and returns scalar scores or sliding-window profiles for downstream scripts and batch pipelines.
+                  claim: The property module applies scales and returns scores or profiles.
+                  adds: Describes input/output shape of the property module.
+                  link: {to: s-prop-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-format
+          heading: Format module
+          claim: The format module converts between ProForma 2.1 and legacy search engine dialects.
+          link: {to: mod-property, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-format
+              claim: The format module converts sequence strings across notation dialects.
+              link: {to: parent, rel: opens, why: "Describes the format module."}
+              sentences:
+                - id: s-fmt-1
+                  text: The format module converts sequence representations between ProForma 2.1 and legacy search engine dialects on parsed sequences.
+                  claim: The format module converts between ProForma 2.1 and legacy dialects.
+                  adds: Introduces the format module.
+                  link: {to: parent, rel: opens, why: "Opens the format subsection."}
+                - id: s-fmt-2
+                  text: It accepts amino acid strings or ProForma annotations, normalizes modification tags and terminal markers, and returns serialized strings with validation warnings for downstream scripts and batch pipelines.
+                  claim: The format module normalizes tags and returns serialized strings.
+                  adds: Describes input/output shape of the format module.
+                  link: {to: s-fmt-1, rel: elaborates, why: "Details inputs and outputs."}
+        - id: mod-search
+          heading: Search module
+          claim: The search module matches motif patterns against protein databases.
+          link: {to: mod-format, rel: continues, why: "Next module in the library."}
+          paragraphs:
+            - id: p-search
+              claim: The search module matches sequence motifs against databases.
+              link: {to: parent, rel: opens, why: "Describes the search module."}
+              sentences:
+                - id: s-srch-1
+                  text: The search module matches motif patterns and regular expressions against protein databases using parsed sequences.
+                  claim: The search module matches motifs against protein databases.
+                  adds: Introduces the search module.
+                  link: {to: parent, rel: opens, why: "Opens the search subsection."}
+                - id: s-srch-2
+                  text: It accepts amino acid strings or ProForma annotations, scans canonical and ambiguous residue codes, and returns coordinate hit lists with flanking context strings for downstream scripts and batch pipelines.
+                  claim: The search module scans residue codes and returns coordinate hits.
+                  adds: Describes input/output shape of the search module.
+                  link: {to: s-srch-1, rel: elaborates, why: "Details inputs and outputs."}
+expect:
+  - {code: X02, node: design}
+  - {code: X07, node: design}

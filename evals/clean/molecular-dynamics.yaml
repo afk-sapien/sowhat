@@ -1,0 +1,71 @@
+id: clean-molecular-dynamics
+kind: clean
+mode: structured
+note: Clean molecular dynamics paragraph focusing on streaming I/O memory tradeoffs.
+inline_facts:
+  - id: md-size
+    statement: Microsecond atomistic trajectories routinely exceed 100 GB on disk, exceeding typical workstation RAM.
+    source: domain knowledge
+    verified_by: human
+  - id: trajstream-io
+    statement: trajstream reads XTC and DCD trajectory files frame by frame in bounded memory and computes contact maps incrementally.
+    source: trajstream documentation
+    verified_by: human
+text: >-
+  Microsecond atomistic molecular dynamics trajectories routinely exceed 100 GB
+  on disk. Analysis scripts that load an entire trajectory into memory crash on
+  standard workstations before computing a single observable. trajstream reads
+  XTC and DCD frames sequentially in bounded memory and updates contact maps
+  and distance histograms incrementally. As a result, a laptop can process
+  hundred-gigabyte trajectories while using under 200 MB of resident memory.
+document:
+  id: clean-molecular-dynamics
+  audience: Computational biophysicists running molecular dynamics simulations.
+  takeaway: trajstream analyzes hundred-gigabyte MD trajectories in bounded memory via streaming I/O.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: trajstream streams large MD trajectories frame by frame to compute observables in bounded memory.
+      link: {to: parent, rel: opens, why: "Introduces the streaming analysis package."}
+      budget: {max_words: 100}
+      paragraphs:
+        - id: p1
+          role: overview
+          claim: Streaming frame I/O lets trajstream analyze 100 GB trajectories in under 200 MB of RAM.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Microsecond atomistic molecular dynamics trajectories routinely
+                exceed 100 GB on disk.
+              claim: Microsecond MD trajectories often exceed 100 GB.
+              adds: Sets the data-size baseline.
+              link: {to: parent, rel: opens, why: "Establishes the scale of modern MD output."}
+              facts: [md-size]
+            - id: s1
+              text: >-
+                Analysis scripts that load an entire trajectory into memory
+                crash on standard workstations before computing a single
+                observable.
+              claim: Loading full trajectories into RAM causes out-of-memory failures on workstations.
+              adds: Identifies the failure mode of in-memory analysis.
+              link: {to: s0, rel: raises, why: "Large file sizes break full-load scripts."}
+              facts: [md-size]
+            - id: s2
+              text: >-
+                trajstream reads XTC and DCD frames sequentially in bounded
+                memory and updates contact maps and distance histograms
+                incrementally.
+              claim: trajstream processes XTC and DCD trajectories incrementally frame by frame.
+              adds: Names the software, formats, and streaming mechanism.
+              link: {to: s1, rel: answers, why: "Avoids full-trajectory loading through incremental updates."}
+              facts: [trajstream-io]
+            - id: s3
+              text: >-
+                As a result, a laptop can process hundred-gigabyte trajectories
+                while using under 200 MB of resident memory.
+              claim: Streaming lets laptops process 100 GB trajectories in under 200 MB RAM.
+              adds: States the concrete operational consequence.
+              link: {to: s2, rel: results, why: "States the memory footprint achieved by frame-by-frame updates."}
+              facts: [trajstream-io]
+expect: []

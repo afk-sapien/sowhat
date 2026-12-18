@@ -1,0 +1,59 @@
+id: double-define
+kind: fault
+mode: structured
+note: "'mass-to-charge ratio (m/z)' is defined in sentence 0 and defined again in sentence 3."
+facts: [ms-measures-mz, pt-mass, pt-fragment]
+glossary: [m/z]
+text: >-
+  Mass spectrometry-based proteomics identifies peptides from the
+  mass-to-charge ratio (m/z) of their ions. Relating those signals to candidate
+  sequences requires theoretical mass calculations. peptacular performs these
+  calculations in Python. For any peptide ion, it returns the theoretical
+  mass-to-charge ratio (m/z) along with its fragment ion series.
+document:
+  id: case-double-define
+  audience: Computational scientists.
+  takeaway: peptacular computes theoretical m/z and fragment ions for proteomics.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: peptacular computes theoretical m/z and fragment ions.
+      link: {to: parent, rel: opens, why: "Introduces the software."}
+      paragraphs:
+        - id: p1
+          claim: peptacular computes m/z and fragment ions needed to interpret mass spectra.
+          link: {to: parent, rel: opens, why: "Single overview paragraph."}
+          sentences:
+            - id: s0
+              text: >-
+                Mass spectrometry-based proteomics identifies peptides from the
+                mass-to-charge ratio (m/z) of their ions.
+              claim: Proteomics identifies peptides from ion m/z values.
+              adds: Introduces the domain and defines m/z.
+              link: {to: parent, rel: opens, why: "Sets domain context."}
+              facts: [ms-measures-mz]
+              defines: [m/z]
+            - id: s1
+              text: >-
+                Relating those signals to candidate sequences requires
+                theoretical mass calculations.
+              claim: Matching signals to sequences requires theoretical mass calculations.
+              adds: States the calculation need.
+              link: {to: s0, rel: raises, why: "Measured signals must be matched to sequences."}
+            - id: s2
+              text: peptacular performs these calculations in Python.
+              claim: peptacular performs these calculations in Python.
+              adds: Names the software.
+              link: {to: s1, rel: answers, why: "Names the tool meeting the need."}
+              facts: [pt-mass]
+            - id: s3
+              text: >-
+                For any peptide ion, it returns the theoretical mass-to-charge
+                ratio (m/z) along with its fragment ion series.
+              claim: peptacular returns theoretical m/z and fragment ions for a peptide ion.
+              adds: Specifies the returned ion outputs.
+              link: {to: s2, rel: elaborates, why: "Details the outputs produced."}
+              facts: [pt-mass, pt-fragment]
+              defines: [m/z]
+expect:
+  - {code: S16, sentence: 3, node: s3}
