@@ -10,7 +10,8 @@ from typing import Any
 from sowhat.facts import Fact, GlossaryEntry
 from sowhat.faults import CATALOG, all_faults
 
-PROMPT_VERSION = "v1"
+# Part of the judge cache key. Bump it when what the judge is sent changes.
+PROMPT_VERSION = "v2"
 
 _RELATION_GLOSSARY = """\
 Valid discourse relations between the target sentence and the preceding prose:
