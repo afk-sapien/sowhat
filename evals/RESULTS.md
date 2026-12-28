@@ -29,7 +29,7 @@ Limits:
 
 These cases were used while building `sowhat`, so their scores do not show how it does on new text.
 
-- **Seed fault cases:** 13 (`evals/cases/*.yaml`, 25 expected faults across 21 codes)
+- **Seed fault cases:** 13 (`evals/cases/*.yaml`, 25 expected faults across 22 codes)
 - **Clean control cases:** 13 (`evals/clean/*.yaml`, 61 sentences across 13 scientific domains, including 2 multi-section documents)
 - **Total eval corpus:** 26 cases, 2,046 words. All cases are shuffled and anonymized (`case_01`..`case_26`) before blind judging.
 
@@ -42,7 +42,7 @@ These cases were used while building `sowhat`, so their scores do not show how i
 | M2 | `baseline` (strong single-prompt, sentence position ignored) | 80.0% (20/25) | 88.0% (22/25) | 1.64 (1 / 61) | Single prompt given full prose + facts + glossary + all 70 fault definitions. Misses budget (`X07`) and emits 1 clean FP (`F02`). |
 | M2 | `sowhat` (deterministic + J1–J7 blind subagent) | 84.0% (21/25) | 92.0% (23/25) | 0.00 (0 / 61) | Scored with sentence position required, so not directly comparable to the row above. |
 
-A stricter `baseline` score was removed. `evals/run.py` compares the prompt's 1-based sentence numbers with 0-based answers, so it can count correct answers as misses.
+A stricter `baseline` score was removed because `evals/run.py` could count correct answers as misses. The scorer is fixed, but the score needs a new model run, so it is not reported.
 
 ### What the M2 eval caught and fixed
 - **Bug 1 (indexing):** `apply_judge_verdicts` originally emitted 1-based sentence indices while deterministic checks and eval cases use 0-based indices; fixed by resolving 0-based `sentence_index` directly from the document graph.

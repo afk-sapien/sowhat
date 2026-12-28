@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from typing import Any
 
 from sowhat.facts import Fact, GlossaryEntry
 from sowhat.faults import CATALOG, all_faults
+from sowhat.importer import split_sentences
 
 # Part of the judge cache key. Bump it when what the judge is sent changes.
 PROMPT_VERSION = "v2"
@@ -612,16 +612,10 @@ def build_j7_role_and_shape_prompt(
 # Single-Prompt Baseline (honest M2 gate comparison)
 # ---------------------------------------------------------------------------
 
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])")
-
 
 def _number_sentences(text: str) -> list[dict[str, Any]]:
     """Split prose into numbered sentences for localization in baseline review."""
-    cleaned = " ".join(text.split())
-    if not cleaned:
-        return []
-    parts = [p.strip() for p in _SENTENCE_SPLIT_RE.split(cleaned) if p.strip()]
-    return [{"sentence": i, "text": s} for i, s in enumerate(parts, start=1)]
+    return [{"sentence": i, "text": s} for i, s in enumerate(split_sentences(text), start=1)]
 
 
 def build_baseline_prompt(
