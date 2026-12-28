@@ -33,7 +33,7 @@ These cases were used while building `sowhat`, so their scores do not show how i
 
 - **Fault cases:** 20 (`evals/cases/*.yaml`, 33 expected faults)
 - **Clean cases:** 14 (`evals/clean/*.yaml`, 68 sentences, including 2 multi-section documents)
-- **Style examples:** 20 short texts (`evals/style/examples.yaml`), described under Style Checks
+- **Style examples:** 30 short texts (`evals/style/examples.yaml`), described under Style Checks
 
 The runs in the next table used an earlier suite of 26 cases. One of its clean cases has since been replaced, because its summary opened on one use of the package and not on the package itself. That is now a fault (`D05`).
 
@@ -57,7 +57,7 @@ A stricter `baseline` score was removed because `evals/run.py` could count corre
 
 Passes J8 to J11 look for four faults: misleading-grouping (`S18`), answers-the-critic (`S19`), wrong-register (`S20`), and wrong-emphasis (`D05`). **Everything in this section is development data.** All runs used Claude Opus 5.6, once per text.
 
-**Style examples.** The first 16 texts were written before the prompts. Four subtler ones were added before the only prompt revision, which changed J9 and J10.
+**Style examples for the new faults.** The first 16 of these 20 texts were written before the prompts. Four subtler ones were added before the only prompt revision, which changed J9 and J10.
 
 | Fault | Caught, first prompts | Caught, after the revision | Near misses flagged, first | After |
 |---|---:|---:|---:|---:|
@@ -76,7 +76,14 @@ The `S18` near miss was a mistake in the example, which gave one reason for thre
 
 What changed besides the new passes:
 
-- **`S01`:** J2 compares a sentence with the declared paragraph claim, so it could call a sentence about the audience deletable. The finding is now dropped when J9, which never sees the claim, says the reader would notice.
+- **`S01`:** J2 compares a sentence with the declared paragraph claim, so it could call a sentence about the audience deletable. The finding is now dropped when J9, which never sees the claim, says the reader would notice. J9 says that about most sentences, so ten more texts test whether the rule hides real `S01` faults:
+
+  | Target sentence | Texts | `S01` raised by J2 | Dropped by the rule |
+  |---|---:|---:|---:|
+  | True, on topic, and deletable | 6 | 6 | 0 |
+  | Useful to the reader but outside the claim | 4 | 3 | 3 |
+
+  All ten were written before either pass ran on them, and no prompt was changed. The deletable sentences are blunt, so this does not show what happens with subtle padding.
 - **`S15`:** The deterministic check flagged a confusable phrase even when it was the right word. It now needs both names in the document. A wrong name used alone is left to J5.
 
 ## Real-World Case Study (JOSS paper before/after editing)

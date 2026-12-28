@@ -1,6 +1,9 @@
-# Development examples for the reader, register, and emphasis passes (J8-J11).
-# Written before the prompts for those passes. `flag` says whether `code` should fire on
-# sentence `target` (0-based). Each fault has two texts with it and two close ones without.
+# Development examples for the grouping, reader, register, and emphasis passes (J8-J11) and for S01.
+# `flag` says whether `code` should fire on sentence `target` (0-based).
+# With a fault / without: S18 2/2, S19 3/3, S20 3/3, D05 2/2, S01 6/4.
+# Sixteen texts were written before the J8-J11 prompts. Four subtler ones (critic-labstock and
+# register-hive, each with its -ok text) were added after the first runs and before the one prompt
+# revision. Three S18 texts were reworded after a run. The ten S01 texts came last, after all prompts.
 # These are development data. Never report them as held-out results.
 
 - id: grouping-weather
@@ -240,3 +243,132 @@
     - gridlab stores labeled raster data and gives Python users one set of functions to transform and analyze it.
     - It reads, reprojects, and resamples raster files and computes statistics by region.
     - One application is the mapping of burned area, for which it computes reflectance ratios between spectral bands.
+
+# S01 (no-job) texts for passes J2 and J9. All ten were written before either pass saw them.
+# Six have a sentence that is true, on topic, and deletable. In the other four, the target serves
+# the reader but is not part of the declared paragraph `claim`.
+- id: nojob-bridge
+  code: S01
+  flag: true
+  target: 1
+  why: Padding. Structural engineers know why bridges matter, and nothing depends on it.
+  audience: Structural engineers.
+  takeaway: The bridge deck needs sealing before winter.
+  claim: The deck needs sealing before winter because eleven cracks are wider than 0.3 mm.
+  sentences:
+    - Inspectors measured crack widths at 40 points on the bridge deck.
+    - Bridges are an important part of any road network.
+    - Eleven cracks were wider than 0.3 mm, the limit for untreated concrete.
+    - The deck therefore needs sealing before winter.
+- id: nojob-flour
+  code: S01
+  flag: true
+  target: 1
+  why: States the obvious to professional bakers.
+  audience: Professional bakers.
+  takeaway: Stronger flour gives a taller loaf.
+  claim: Loaves made with the stronger flour rose higher under the same conditions.
+  sentences:
+    - The trial compared two flours at the same oven temperature and baking time.
+    - Bread is baked in an oven.
+    - Loaves made with the stronger flour rose 12% higher.
+    - The difference held for all three proofing times.
+- id: nojob-commuters
+  code: S01
+  flag: true
+  target: 1
+  why: A detail nobody needs. The color of the paper affects nothing.
+  audience: City transport planners.
+  takeaway: Frequent buses would draw commuters out of their cars.
+  claim: Most commuters drive alone, but many would switch to a frequent bus.
+  sentences:
+    - The survey asked 800 commuters how they travel to work.
+    - The questionnaire was printed on white paper.
+    - Sixty percent drove alone.
+    - Half of those drivers said they would take a bus that ran every ten minutes.
+- id: nojob-whales
+  code: S01
+  flag: true
+  target: 2
+  why: Defines a word that every reader knows.
+  audience: Marine biologists.
+  takeaway: The whales in the bay call mostly at night.
+  claim: Whale calls in the bay were twice as frequent at night.
+  sentences:
+    - The hydrophones recorded 214 whale calls in June.
+    - Calls were twice as frequent at night as during the day.
+    - Night is the time between sunset and sunrise.
+- id: nojob-refrigerator
+  code: S01
+  flag: true
+  target: 3
+  why: A detail nobody needs. The delivery day has no bearing on storage temperature.
+  audience: Clinic managers.
+  takeaway: Replacing the refrigerator fixed the vaccine storage problem.
+  claim: Replacing the refrigerator ended the temperature excursions.
+  sentences:
+    - The clinic replaced its vaccine refrigerator in March.
+    - The old unit had risen above 8 °C on nine days.
+    - Since the change, every reading has stayed between 2 and 8 °C.
+    - The new unit was delivered on a Tuesday.
+- id: nojob-parser
+  code: S01
+  flag: true
+  target: 2
+  why: Padding between a result and its cause.
+  audience: Software engineers who process log files.
+  takeaway: Reading in blocks makes the parser more than four times faster.
+  claim: The new parser is more than four times faster because it reads the file in blocks.
+  sentences:
+    - The new parser reads a 1 GB log file in 9 seconds.
+    - The old parser needed 41 seconds.
+    - Speed is something that many people value.
+    - The gain comes from reading the file in blocks and not line by line.
+- id: nojob-harbor-ok
+  code: S01
+  flag: false
+  target: 2
+  why: Says who the software is for.
+  audience: Port authorities.
+  takeaway: tidewatch predicts harbor water levels accurately enough to schedule ships.
+  claim: tidewatch predicts water levels to within 8 cm on most days.
+  sentences:
+    - tidewatch predicts water levels at 60 harbors from ten years of gauge data.
+    - Its predictions fall within 8 cm of the measured level on 95% of days.
+    - It was built for harbor masters who schedule deep-draft ships.
+- id: nojob-atlas-ok
+  code: S01
+  flag: false
+  target: 2
+  why: Tells the reader how to get the maps.
+  audience: Farmers and agricultural advisers.
+  takeaway: The atlas shows where soils need lime.
+  claim: Soil acidity is highest in the western valleys.
+  sentences:
+    - The atlas maps soil acidity on 3,000 farms.
+    - Acidity is highest in the western valleys.
+    - The maps can be downloaded free of charge from the county website.
+- id: nojob-runners-ok
+  code: S01
+  flag: false
+  target: 2
+  why: Tells the reader how far to trust the result.
+  audience: Running coaches.
+  takeaway: Large weekly increases in distance raise the risk of injury.
+  claim: Runners who increased their distance quickly were injured twice as often.
+  sentences:
+    - The study followed 1,200 runners for two years.
+    - Runners who increased their weekly distance by more than 30% were injured twice as often.
+    - Distances were self-reported, so some increases may have been missed.
+- id: nojob-course-ok
+  code: S01
+  flag: false
+  target: 2
+  why: Tells the reader whether they can take the course.
+  audience: Graduate students in the social sciences.
+  takeaway: The course teaches survey statistics through practice.
+  claim: The course teaches survey statistics by working through one real survey.
+  sentences:
+    - The course teaches survey statistics in six weeks.
+    - Students take one real survey from its design to the final report.
+    - They should already know how to compute a standard deviation.

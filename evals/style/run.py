@@ -1,8 +1,9 @@
-"""Score passes J8-J11 on the style examples: texts with a fault and close ones without it.
+"""Score the style examples: texts with a fault and close ones without it.
 
 Usage: uv run python -m evals.style.run --provider claude
 
-Every example goes through all four passes, so a pass that fires on another fault's text shows up.
+S01 examples go through J2 and J9. Every other example goes through all of J8-J11, so a pass that
+fires on another fault's text shows up.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from sowhat.report import Report
 
 EXAMPLES_PATH = Path(__file__).resolve().parent / "examples.yaml"
 PASSES = ["J8", "J9", "J10", "J11"]
+NO_JOB_PASSES = ["J2", "J9"]
 
 
 class StyleExample(BaseModel):
@@ -36,13 +38,20 @@ class StyleExample(BaseModel):
     audience: str
     takeaway: str
     exemplar: str | None = None
+    claim: str | None = None
     sentences: list[str]
+
+    @property
+    def passes(self) -> list[str]:
+        return NO_JOB_PASSES if self.code == "S01" else PASSES
 
     def project(self) -> Project:
         document = import_markdown(
             " ".join(self.sentences), audience=self.audience, takeaway=self.takeaway
         )
         document.exemplar = self.exemplar
+        if self.claim is not None:
+            document.sections[0].paragraphs[0].claim = self.claim
         return Project(document=document)
 
     def hit(self, report: Report) -> bool:
@@ -72,7 +81,7 @@ def format_results(results: Iterable[tuple[StyleExample, Report]]) -> str:
 
 
 def run(client: JudgeClient) -> list[tuple[StyleExample, Report]]:
-    return [(ex, run_judge(ex.project(), client, passes=PASSES)) for ex in load_examples()]
+    return [(ex, run_judge(ex.project(), client, passes=ex.passes)) for ex in load_examples()]
 
 
 def main() -> None:
