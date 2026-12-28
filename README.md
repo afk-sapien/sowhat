@@ -72,13 +72,24 @@ See the full worked example in [examples/peptacular/](examples/peptacular/summar
 
 ## Benchmark Results
 
-On the 26-case evaluation suite (13 real editing failure cases / 25 expected faults + 13 clean scientific controls / 61 sentences; see [evals/RESULTS.md](evals/RESULTS.md)):
+**`sowhat` has not been shown to beat a single strong prompt.** On text it was never tuned on, one prompt found as many faults with far fewer model calls.
 
-| Runner | Exact Recall | Family Recall | Clean FP / 100 sents |
-|---|---:|---:|---:|
-| `sowhat` deterministic only (M1, pure Python) | 36.0% (9/25) | 44.0% (11/25) | **0.00** |
-| Strong single-prompt baseline (strict / lenient index) | 64.0% / 80.0% | 68.0% / 88.0% | 1.64 |
-| **`sowhat` full (deterministic + blind J1–J7)** | **84.0% (21/25)** | **92.0% (23/25)** | **0.00** |
+The held-out set is 20 paragraphs from published JOSS papers, each in its original form and with two seeded faults (40 faults). Both systems used the same model, Claude Opus 5.6. Each cell gives run 1 / run 2.
+
+| Held-out set | `sowhat` full | Single strong prompt |
+|---|---:|---:|
+| Exact fault found (of 40) | 36 / 35 | 37 / 38 |
+| Same fault family found (of 40) | 39 / 39 | 40 / 40 |
+| Findings per 100 original sentences | 93 / 97 | 47 / 47 |
+| Model calls | 745 / 745 | 40 / 40 |
+
+What is not known:
+
+- Only two of the three planned runs finished.
+- Nobody has labelled the findings on the original text. Real prose has real faults, so they are not confirmed false alarms.
+- Every case is one paragraph, so the cross-section checks were not tested.
+
+Earlier figures from the 26-case suite came from cases used during development, so they do not show how `sowhat` does on new text. Both sets are described in [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Quick start
 
