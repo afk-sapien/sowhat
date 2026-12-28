@@ -2,21 +2,47 @@
 
 Tracks recall, clean-case false positives per 100 sentences, and runtime across milestones.
 
-## Dataset Inventory
+## Held-out Set
+
+20 paragraphs from published JOSS papers, never used to tune `sowhat`. Each appears in its original form and with two seeded faults: 40 cases, 40 faults. Both systems got the same text, facts, and glossary, and used Claude Opus 5.6.
+
+| Runner | Run | Exact Recall | Family Recall | Findings / 100 original sents | Model calls | API list price |
+|---|---:|---:|---:|---:|---:|---:|
+| `sowhat` (deterministic + J1–J7) | 1 | 36/40 | 39/40 | 93 | 745 | $12.24 |
+| `sowhat` (deterministic + J1–J7) | 2 | 35/40 | 39/40 | 97 | 745 | $12.32 |
+| Single strong prompt | 1 | 37/40 | 40/40 | 47 | 40 | $1.02 |
+| Single strong prompt | 2 | 38/40 | 40/40 | 47 | 40 | $1.03 |
+
+**A single strong prompt found as many faults with far fewer calls.** The recall gap of one to three faults is too small to rank the two systems.
+
+Limits:
+
+- Three runs were planned and two finished. The partial third run is not counted.
+- The findings on original text are unlabelled. Real prose has real faults, so they are not confirmed false alarms.
+- An agent wrote the seeded faults, and some are blunter than faults that occur naturally.
+- Every case is one paragraph, so the cross-section checks (X and D codes) were not tested.
+- `F07` (fact not verified by a human) is excluded, because an agent wrote every fact in this set.
+- The judge was given the expected JSON format, as `sowhat judge prepare` does. `sowhat check --judge` in v0.1.0 did not send it and can lose findings, so these scores do not describe that command.
+- The cases are not in this repository.
+
+## Development Suite Inventory
+
+These cases were used while building `sowhat`, so their scores do not show how it does on new text.
 
 - **Seed fault cases:** 13 (`evals/cases/*.yaml`, 25 expected faults across 21 codes)
 - **Clean control cases:** 13 (`evals/clean/*.yaml`, 61 sentences across 13 scientific domains, including 2 multi-section documents)
 - **Total eval corpus:** 26 cases, 2,046 words. All cases are shuffled and anonymized (`case_01`..`case_26`) before blind judging.
 
-## Benchmark Runs (26-case eval suite)
+## Development Runs (26-case suite)
 
 | Milestone | Runner | Exact Recall | Family Recall | Clean FP / 100 sents | Notes |
 |---|---|---:|---:|---:|---|
 | M0 | `noop` | 0.0% (0/25) | 0.0% (0/25) | 0.00 (0 / 61) | Harness, schema validation, and 26-case baseline established. |
 | M1 | `deterministic` | 36.0% (9/25) | 44.0% (11/25) | 0.00 (0 / 61) | Pure Python (~0.01s / 1k words); `S11` demoted to prefilter-only after real-paper testing. |
-| M2 | `baseline` (strong single-prompt, strict index) | 64.0% (16/25) | 68.0% (17/25) | 1.64 (1 / 61) | Single prompt given full prose + facts + glossary + all 70 fault definitions; lost 4 hits to raw-text sentence index drift. |
-| M2 | `baseline` (strong single-prompt, lenient index) | 80.0% (20/25) | 88.0% (22/25) | 1.64 (1 / 61) | Same baseline ignoring sentence-index drift; still misses budget (`X07`) and emits 1 clean FP (`F02`). |
-| **M2** | **`sowhat` (deterministic + J1–J7 blind subagent)** | **84.0% (21/25)** | **92.0% (23/25)** | **0.00 (0 / 61)** | **Passes M2 gate: higher exact & family recall than both strict and lenient baselines at 0.00 clean FP, with exact node-ID localization.** |
+| M2 | `baseline` (strong single-prompt, sentence position ignored) | 80.0% (20/25) | 88.0% (22/25) | 1.64 (1 / 61) | Single prompt given full prose + facts + glossary + all 70 fault definitions. Misses budget (`X07`) and emits 1 clean FP (`F02`). |
+| M2 | `sowhat` (deterministic + J1–J7 blind subagent) | 84.0% (21/25) | 92.0% (23/25) | 0.00 (0 / 61) | Scored with sentence position required, so not directly comparable to the row above. |
+
+A stricter `baseline` score was removed. `evals/run.py` compares the prompt's 1-based sentence numbers with 0-based answers, so it can count correct answers as misses.
 
 ### What the M2 eval caught and fixed
 - **Bug 1 (indexing):** `apply_judge_verdicts` originally emitted 1-based sentence indices while deterministic checks and eval cases use 0-based indices; fixed by resolving 0-based `sentence_index` directly from the document graph.
