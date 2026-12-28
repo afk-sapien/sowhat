@@ -11,7 +11,7 @@ import typer
 from sowhat.annotate import apply_annotations, prepare_annotate_json
 from sowhat.audit import audit_markdown
 from sowhat.brief import generate_brief, load_last_report, save_last_report
-from sowhat.checks import apply_waivers, run_deterministic_checks
+from sowhat.checks import _filter_findings, apply_waivers, run_deterministic_checks
 from sowhat.diff import diff_projects, format_diff
 from sowhat.faults import all_faults, get_fault
 from sowhat.graph_export import export_argdown, export_dot, export_mermaid
@@ -21,13 +21,13 @@ from sowhat.judge.client import create_client, detect_available_cli_providers
 from sowhat.judge.passes import run_judge
 from sowhat.judge.protocol import (
     JudgeTaskBundle,
-    JudgeVerdict,
     apply_judge_verdicts,
+    parse_verdicts,
     prepare_judge_tasks,
 )
 from sowhat.load import load_project, write_json_schemas
 from sowhat.mcp_server import serve_stdio
-from sowhat.model import export_json_schemas
+from sowhat.model import Project, export_json_schemas
 from sowhat.outline import OutlineLevel, render_outline
 from sowhat.render.latex import render_latex
 from sowhat.render.markdown import render_markdown
@@ -66,6 +66,20 @@ def _bundle_path(root_dir: Path) -> Path:
     return root_dir / ".sowhat" / "judge_bundle.json"
 
 
+def _merge_reports(det_report: Report, judge_report: Report, project: Project) -> Report:
+    findings = [*det_report.findings, *judge_report.findings]
+    merged = apply_waivers(Report(findings=findings), project.waivers)
+    merged.unchecked = judge_report.unchecked
+    return merged
+
+
+def _print_report(report: Report, fmt: str) -> None:
+    """Print a report. Exit with 1 if it has errors or some judge tasks were not checked."""
+    typer.echo(report.to_json() if fmt == "json" else report.to_text())
+    if report.has_errors or report.unchecked:
+        raise typer.Exit(code=1)
+
+
 @app.command()
 def init(
     target_dir: Annotated[
@@ -77,15 +91,23 @@ def init(
     title: Annotated[str | None, typer.Option("--title", help="Document title.")] = None,
     audience: Annotated[str | None, typer.Option("--audience", help="Target audience.")] = None,
     takeaway: Annotated[str | None, typer.Option("--takeaway", help="Core takeaway.")] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite existing project files.")
+    ] = False,
 ) -> None:
     """Scaffold a new sowhat document with planned section skeletons."""
-    created = init_project(
-        target_dir,
-        schema_name=schema_name,
-        title=title,
-        audience=audience,
-        takeaway=takeaway,
-    )
+    try:
+        created = init_project(
+            target_dir,
+            schema_name=schema_name,
+            title=title,
+            audience=audience,
+            takeaway=takeaway,
+            force=force,
+        )
+    except FileExistsError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
     typer.echo(f"Initialized sowhat project in {created}")
 
 
@@ -95,9 +117,16 @@ def import_cmd(
     out: Annotated[
         Path, typer.Option("--out", "-o", help="Output directory for sowhat YAML files.")
     ] = Path("imported-paper"),
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite existing project files.")
+    ] = False,
 ) -> None:
     """Split existing Markdown prose into sowhat YAML nodes."""
-    created = import_markdown_to_dir(markdown_path, out)
+    try:
+        created = import_markdown_to_dir(markdown_path, out, force=force)
+    except FileExistsError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
     typer.echo(f"Imported {markdown_path} into {created}")
 
 
@@ -225,13 +254,7 @@ def check(
     level_set = set(_parse_csv(level) or []) or None
     only_set = set(_parse_csv(only) or []) or None
 
-    det_report = run_deterministic_checks(
-        project,
-        levels=level_set,
-        only=only_set,
-        run_external=external,
-    )
-    findings = list(det_report.findings)
+    report = run_deterministic_checks(project, run_external=external)
 
     if judge:
         chosen_provider = provider
@@ -259,19 +282,14 @@ def check(
             cache_path=cache_path,
             agree=agree,
         )
-        findings.extend(judge_report.findings)
+        report = _merge_reports(report, judge_report, project)
 
-    merged = apply_waivers(Report(findings=findings), project.waivers)
+    # `sowhat brief` reads the saved report, so save every finding and filter only the output.
     if project.root_dir is not None:
-        save_last_report(project.root_dir, merged)
+        save_last_report(project.root_dir, report)
 
-    if fmt == "json":
-        typer.echo(merged.to_json())
-    else:
-        typer.echo(merged.to_text())
-
-    if merged.has_errors:
-        raise typer.Exit(code=1)
+    shown = _filter_findings(report.findings, levels=level_set, only=only_set)
+    _print_report(Report(findings=shown, unchecked=report.unchecked), fmt)
 
 
 @judge_app.command("prepare")
@@ -338,30 +356,17 @@ def judge_apply(
         raise typer.Exit(code=2)
 
     bundle = JudgeTaskBundle.model_validate_json(bp.read_text(encoding="utf-8"))
-    raw_verdicts = json.loads(verdicts_file.read_text(encoding="utf-8"))
-    verdict_items = (
-        raw_verdicts.get("verdicts", raw_verdicts)
-        if isinstance(raw_verdicts, dict)
-        else raw_verdicts
+    verdicts, failures = parse_verdicts(
+        bundle, json.loads(verdicts_file.read_text(encoding="utf-8"))
     )
-    verdicts = [JudgeVerdict.model_validate(item) for item in verdict_items]
 
     cache = JudgeCache(root / DEFAULT_CACHE_PATH)
-    judge_report = apply_judge_verdicts(project, bundle, verdicts, cache=cache, agree_min=agree)
-    det_report = run_deterministic_checks(project)
-    merged = apply_waivers(
-        Report(findings=[*det_report.findings, *judge_report.findings]),
-        project.waivers,
+    judge_report = apply_judge_verdicts(
+        project, bundle, verdicts, cache=cache, agree_min=agree, failures=failures
     )
+    merged = _merge_reports(run_deterministic_checks(project), judge_report, project)
     save_last_report(root, merged)
-
-    if fmt == "json":
-        typer.echo(merged.to_json())
-    else:
-        typer.echo(merged.to_text())
-
-    if merged.has_errors:
-        raise typer.Exit(code=1)
+    _print_report(merged, fmt)
 
 
 @app.command()
@@ -391,9 +396,9 @@ def render(
     if target in ("md", "markdown"):
         result = render_markdown(project.document, sembr=sembr, include_planned=include_planned)
     elif target in ("typst", "typ"):
-        result = render_typst(project.document)
+        result = render_typst(project.document, include_planned=include_planned)
     elif target in ("latex", "tex"):
-        result = render_latex(project.document)
+        result = render_latex(project.document, include_planned=include_planned)
     else:
         typer.echo(f"Unknown format {to!r}: choose md, typst, or latex.", err=True)
         raise typer.Exit(code=2)
@@ -446,6 +451,8 @@ def brief(
         report = load_last_report(root)
     except FileNotFoundError:
         report = run_deterministic_checks(project)
+    if report.unchecked:
+        typer.echo(f"{report.unchecked_note}\n")
     typer.echo(generate_brief(report, project), nl=False)
 
 

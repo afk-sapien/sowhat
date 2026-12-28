@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
+import subprocess
+from itertools import product
 from pathlib import Path
 
 from sowhat.facts import Fact, GlossaryEntry
@@ -13,10 +16,23 @@ from sowhat.judge.prompts.templates import build_baseline_prompt
 from sowhat.judge.protocol import (
     JudgeVerdict,
     apply_judge_verdicts,
+    check_reply,
     prepare_judge_tasks,
 )
 from sowhat.model import Project
 from sowhat.report import Finding, Report
+
+logger = logging.getLogger(__name__)
+
+# A judge that fails this often in a row is down, so waiting for the other tasks is pointless.
+MAX_FAILURES_IN_A_ROW = 5
+
+
+def _failure_reason(exc: Exception) -> str:
+    # The message of TimeoutExpired holds the whole command, prompt included.
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f"timed out after {exc.timeout:g} s"
+    return " ".join(str(exc).split())[:300] or type(exc).__name__
 
 
 def run_judge(
@@ -28,42 +44,50 @@ def run_judge(
     agree: int = 1,
     runs: int | None = None,
 ) -> Report:
-    """Run judge passes on a Project using a JudgeClient, with optional caching and consensus."""
+    """Run judge passes on a Project using a JudgeClient, with optional caching and consensus.
+
+    A failed call or invalid reply does not stop the run. Its task is listed in `Report.unchecked`.
+    """
     if agree < 1:
         raise ValueError(f"agree must be >= 1, got {agree}")
     total_runs = max(runs if runs is not None else agree, agree)
 
-    cache = JudgeCache(cache_path) if cache_path is not None else None
+    cache = JudgeCache(cache_path) if cache_path is not None and total_runs == 1 else None
     bundle = prepare_judge_tasks(
         project,
         passes=passes,
         model=client.model_name,
         cache=cache,
-        include_cached=total_runs > 1,
     )
 
     verdicts: list[JudgeVerdict] = []
-    for _ in range(total_runs):
-        for task in bundle.tasks:
-            schema = json.dumps(task.expected_json_schema)
+    failures: dict[str, str] = {}
+    failures_in_a_row = 0
+    for _, task in product(range(total_runs), bundle.tasks):
+        schema = json.dumps(task.expected_json_schema)
+        try:
             data = client.complete_json(
                 task.system_prompt, f"{task.user_prompt}\n\nExpected JSON schema:\n{schema}"
             )
-            verdicts.append(
-                JudgeVerdict.from_raw_dict(
-                    task,
-                    data,
-                    raw_response=json.dumps(data, ensure_ascii=False),
-                )
+            verdict = JudgeVerdict.from_raw_dict(
+                task, data, raw_response=json.dumps(data, ensure_ascii=False)
             )
+        except Exception as exc:
+            failures[task.task_id] = _failure_reason(exc)
+            logger.warning("Judge task %s failed: %s", task.task_id, failures[task.task_id])
+            failures_in_a_row += 1
+            if failures_in_a_row == MAX_FAILURES_IN_A_ROW:
+                stopped = f"not run, the judge failed {MAX_FAILURES_IN_A_ROW} times in a row"
+                failures = {t.task_id: stopped for t in bundle.tasks} | failures
+                break
+            continue
+        failures_in_a_row = 0
+        verdicts.append(verdict)
+        if cache is not None:
+            cache.set(task.cache_key, verdict.model_dump(mode="json"))
+            cache.save()
 
-    return apply_judge_verdicts(
-        project,
-        bundle,
-        verdicts,
-        cache=cache if total_runs == 1 else None,
-        agree_min=agree,
-    )
+    return apply_judge_verdicts(project, bundle, verdicts, agree_min=agree, failures=failures)
 
 
 def run_baseline(
@@ -85,6 +109,7 @@ def run_baseline(
         takeaway=takeaway,
     )
     data = client.complete_json(prompt.system_prompt, prompt.user_prompt)
+    check_reply(prompt.expected_json_schema, data)
 
     raw_findings = data.get("findings", [])
     findings: list[Finding] = []

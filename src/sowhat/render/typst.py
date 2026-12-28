@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sowhat.model import Document, Paragraph, ParagraphKind, Section
 from sowhat.render.markdown import RenderedOutput
 from sowhat.render.sourcemap import SourceMap, SourceSpan
@@ -10,6 +12,35 @@ TYPST_PREAMBLE = (
     "#let sowhat-node(id, claim, rel, body) = "
     "[#metadata((id: id, claim: claim, rel: rel)) <sowhat-node>#body]"
 )
+
+
+# Markup that must reach Typst unchanged, then comment openers and brackets in the prose around it
+_PROSE_TOKEN_RE = re.compile(
+    r"""(?P<keep>
+        \\. | `{3,}.*?`{3,} | `[^`]*` | \$(?:\\.|[^$\\])*\$
+        | https?://[^\s\[\]]+
+        | \#[A-Za-z_][\w.-]*
+          (?:\((?:"(?:\\.|[^"\\])*"|[^()"]|\((?:"(?:\\.|[^"\\])*"|[^()"])*\))*\))?
+    ) | (?P<comment>//|/\*) | (?P<bracket>[\[\]])""",
+    re.VERBOSE | re.DOTALL,
+)
+
+
+def _escape_prose(text: str) -> str:
+    """Escape comment openers and unmatched square brackets outside markup, math, and URLs."""
+    escaped: set[int] = set()
+    opened: list[int] = []
+    for match in _PROSE_TOKEN_RE.finditer(text):
+        if match["comment"]:
+            escaped.update((match.start(), match.start() + 1))
+        elif match["bracket"] == "[":
+            opened.append(match.start())
+        elif match["bracket"] and opened:
+            opened.pop()
+        elif match["bracket"]:
+            escaped.add(match.start())
+    escaped.update(opened)
+    return "".join(f"\\{ch}" if i in escaped else ch for i, ch in enumerate(text))
 
 
 def _escape_typst_string(value: str) -> str:
@@ -26,7 +57,7 @@ def _format_node_call(node_id: str, claim: str, rel: str, body: str) -> str:
     esc_id = _escape_typst_string(node_id)
     esc_claim = _escape_typst_string(claim)
     esc_rel = _escape_typst_string(rel)
-    return f'#sowhat-node("{esc_id}", "{esc_claim}", "{esc_rel}", [{body}])'
+    return f'#sowhat-node("{esc_id}", "{esc_claim}", "{esc_rel}", [{_escape_prose(body)}])'
 
 
 def render_typst(
@@ -130,7 +161,7 @@ def render_typst(
             lines.append("")
         sec_start = len(lines) + 1
         equals = "=" * max(depth, 1)
-        lines.append(f"{equals} {section.heading}")
+        lines.append(f"{equals} {_escape_prose(section.heading)}")
         lines.append("")
 
         first_block = True

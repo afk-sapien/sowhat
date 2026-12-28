@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from sowhat.config import load_config
 from sowhat.facts import Fact
 from sowhat.faults import CATALOG
 from sowhat.judge.cache import JudgeCache, compute_cache_key
@@ -112,6 +113,34 @@ _COMPATIBLE_RELATIONS: frozenset[frozenset[str]] = frozenset(
 
 J1_CLAIM_OVERLAP_THRESHOLD = 0.20
 
+# Reply fields that sowhat reads. The other fields in a schema only make the judge show its work.
+_FIELDS_READ: dict[str, type] = {
+    "findings": list,
+    "reconstructed_claim": str,
+    "inferred_relation": str,
+    "groupings": list,
+    "reader_test": list,
+}
+
+
+def check_reply(schema: dict[str, Any], data: Any) -> None:
+    """Raise ValueError when a judge reply lacks something sowhat needs to read from it."""
+    if not isinstance(data, dict):
+        raise ValueError("the reply is not a JSON object")
+    for field, kind in _FIELDS_READ.items():
+        if field not in schema.get("required", ["findings"]):
+            continue
+        value = data.get(field)
+        if not isinstance(value, kind) or (isinstance(value, str) and not value.strip()):
+            raise ValueError(f"the reply has no valid '{field}'")
+    for entry in data["findings"]:
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("code"), str)
+            or not isinstance(entry.get("message"), str)
+        ):
+            raise ValueError("the reply has a finding without a code or message")
+
 
 class JudgeFindingItem(BaseModel):
     """A single raw finding returned by a judge pass."""
@@ -183,37 +212,30 @@ class JudgeVerdict(BaseModel):
         *,
         raw_response: str | None = None,
     ) -> JudgeVerdict:
-        """Build a validated JudgeVerdict from a parsed LLM JSON response dict."""
-        raw_findings = data.get("findings", [])
+        """Build a JudgeVerdict from a parsed LLM reply. Raises ValueError if it is not valid."""
+        check_reply(task.expected_json_schema, data)
         items: list[JudgeFindingItem] = []
-        if isinstance(raw_findings, list):
-            for entry in raw_findings:
-                if not isinstance(entry, dict):
-                    continue
-                code = entry.get("code")
-                message = entry.get("message")
-                if not isinstance(code, str) or not isinstance(message, str):
-                    continue
-                ev_raw = entry.get("evidence", [])
-                if isinstance(ev_raw, str):
-                    evidence = [ev_raw]
-                elif isinstance(ev_raw, list):
-                    evidence = [str(x) for x in ev_raw if x is not None]
-                else:
-                    evidence = []
-                node_val = entry.get("node")
-                node = str(node_val) if isinstance(node_val, str) and node_val.strip() else None
-                sent_val = entry.get("sentence")
-                sentence = sent_val if isinstance(sent_val, int) else None
-                items.append(
-                    JudgeFindingItem(
-                        code=code.strip().upper(),
-                        node=node,
-                        message=message.strip(),
-                        evidence=evidence,
-                        sentence=sentence,
-                    )
+        for entry in data["findings"]:
+            ev_raw = entry.get("evidence", [])
+            if isinstance(ev_raw, str):
+                evidence = [ev_raw]
+            elif isinstance(ev_raw, list):
+                evidence = [str(x) for x in ev_raw if x is not None]
+            else:
+                evidence = []
+            node_val = entry.get("node")
+            node = str(node_val) if isinstance(node_val, str) and node_val.strip() else None
+            sent_val = entry.get("sentence")
+            sentence = sent_val if isinstance(sent_val, int) else None
+            items.append(
+                JudgeFindingItem(
+                    code=entry["code"].strip().upper(),
+                    node=node,
+                    message=entry["message"].strip(),
+                    evidence=evidence,
+                    sentence=sentence,
                 )
+            )
 
         groupings = data.get("groupings")
         outside = {
@@ -1361,6 +1383,33 @@ def _findings_from_verdict(
     return deduped
 
 
+def parse_verdicts(
+    bundle: JudgeTaskBundle, payload: Any
+) -> tuple[list[JudgeVerdict], dict[str, str]]:
+    """Read a subagent's answers into valid verdicts, plus the reason for each rejected answer."""
+    if isinstance(payload, dict):
+        payload = payload.get("verdicts", payload)
+    if isinstance(payload, dict):
+        payload = [{"task_id": k, **v} for k, v in payload.items() if isinstance(v, dict)]
+
+    tasks_by_id = {t.task_id: t for t in [*bundle.cached_tasks, *bundle.tasks]}
+    verdicts: list[JudgeVerdict] = []
+    failures: dict[str, str] = {}
+    for item in payload if isinstance(payload, list) else []:
+        if not isinstance(item, dict):
+            continue
+        task_id = str(item.get("task_id", ""))
+        task = tasks_by_id.get(task_id)
+        try:
+            if task is not None:
+                verdicts.append(JudgeVerdict.from_raw_dict(task, item))
+            else:
+                verdicts.append(JudgeVerdict.model_validate(item))
+        except ValueError as exc:
+            failures[task_id] = str(exc)
+    return verdicts, failures
+
+
 def apply_judge_verdicts(
     project: Project,
     bundle: JudgeTaskBundle,
@@ -1368,8 +1417,13 @@ def apply_judge_verdicts(
     *,
     cache: JudgeCache | None = None,
     agree_min: int = 1,
+    failures: dict[str, str] | None = None,
 ) -> Report:
-    """Apply judge verdicts (plus cached verdicts), run J1 blind comparator, and return Report."""
+    """Apply judge verdicts (plus cached verdicts), run J1 blind comparator, and return Report.
+
+    A pending task with fewer than `agree_min` verdicts is listed in `Report.unchecked`, with its
+    reason from `failures` when there is one.
+    """
     if agree_min < 1:
         raise ValueError(f"agree_min must be >= 1, got {agree_min}")
 
@@ -1388,11 +1442,19 @@ def apply_judge_verdicts(
         if wrote:
             cache.save()
 
-    new_task_ids = {v.task_id for v in verdicts}
-    combined_verdicts: list[JudgeVerdict] = [
-        v for v in bundle.cached_verdicts if v.task_id not in new_task_ids
+    verdict_counts = Counter(v.task_id for v in verdicts)
+    unchecked: dict[str, str] = {}
+    for task_id in pending_by_id:
+        count = verdict_counts[task_id]
+        if count < agree_min:
+            default = f"{count} of {agree_min} verdicts" if count else "no verdict"
+            unchecked[task_id] = (failures or {}).get(task_id, default)
+
+    # Cached tasks are not sent out again, so their single verdict has to meet agree_min alone.
+    weighted_verdicts: list[tuple[JudgeVerdict, int]] = [
+        (v, agree_min) for v in bundle.cached_verdicts if verdict_counts[v.task_id] < agree_min
     ]
-    combined_verdicts.extend(verdicts)
+    weighted_verdicts.extend((v, 1) for v in verdicts)
 
     sentence_ctx_index = _build_sentence_context_index(project)
     waived_pairs = {(w.node, w.code) for w in project.waivers}
@@ -1402,7 +1464,7 @@ def apply_judge_verdicts(
     representative: dict[tuple[str, str, str], Finding] = {}
     ordered_vote_keys: list[tuple[str, str, str]] = []
 
-    for verdict in combined_verdicts:
+    for verdict, weight in weighted_verdicts:
         task = tasks_by_id.get(verdict.task_id)
         per_run_findings = _findings_from_verdict(verdict, task, sentence_ctx_index)
         for finding in per_run_findings:
@@ -1410,15 +1472,16 @@ def apply_judge_verdicts(
             if vkey not in representative:
                 representative[vkey] = finding
                 ordered_vote_keys.append(vkey)
-            vote_counts[vkey] += 1
+            vote_counts[vkey] += weight
 
     # J2 judges deletion against the declared claim, which can be narrower than the paragraph's job.
     # Drop its S01 when most J9 runs say the audience would notice the sentence is gone.
     reader_votes: dict[str, int] = defaultdict(int)
-    for verdict in combined_verdicts:
+    for verdict, weight in weighted_verdicts:
         for item in verdict.reader_test:
-            reader_votes[item.node] += 1 if item.would_notice else -1
+            reader_votes[item.node] += weight if item.would_notice else -weight
 
+    config = load_config(project.root_dir)
     final_findings: list[Finding] = []
     seen_final: set[tuple[str, str]] = set()
     for vkey in ordered_vote_keys:
@@ -1431,8 +1494,13 @@ def apply_judge_verdicts(
         if dedupe_key in seen_final:
             continue
         seen_final.add(dedupe_key)
-        if (finding.node, finding.code) in waived_pairs:
-            finding = finding.model_copy(update={"waived": True})
-        final_findings.append(finding)
+        final_findings.append(
+            finding.model_copy(
+                update={
+                    "severity": config.severity_for(finding.code),
+                    "waived": (finding.node, finding.code) in waived_pairs,
+                }
+            )
+        )
 
-    return Report(findings=final_findings)
+    return Report(findings=final_findings, unchecked=unchecked)

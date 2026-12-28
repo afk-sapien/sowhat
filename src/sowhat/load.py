@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from io import StringIO
 from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
-from ruamel.yaml.scalarstring import FoldedScalarString
+from ruamel.yaml.scalarstring import FoldedScalarString, LiteralScalarString
 
 from sowhat.facts import Fact, GlossaryEntry, VerificationRecord, Waiver
 from sowhat.model import (
@@ -21,6 +22,20 @@ from sowhat.model import (
     Sentence,
     export_json_schemas,
 )
+
+_RESERVED_STEMS = frozenset({"doc", "facts", "glossary", "waivers", "verified"})
+_INDENTED_LINE_RE = re.compile(r"^[ \t]", re.MULTILINE)
+
+
+def section_filename(section_id: str) -> str:
+    """Return the YAML filename for a section, avoiding the project's own file names.
+
+    Generated section IDs never contain an underscore, so the renamed file cannot
+    collide with another section.
+    """
+    if section_id in _RESERVED_STEMS:
+        return f"{section_id}_section.yaml"
+    return f"{section_id}.yaml"
 
 
 def make_yaml() -> YAML:
@@ -73,12 +88,22 @@ def _flow_seq(items: list[Any]) -> CommentedSeq:
     return cs
 
 
+def _block_scalar(text: str, *, verbatim: bool = False) -> LiteralScalarString | FoldedScalarString:
+    """Return a folded block scalar, or a literal one when folding would change the text.
+
+    YAML keeps every line break around an indented line, so wrapping one splits it.
+    """
+    if verbatim or _INDENTED_LINE_RE.search(text):
+        return LiteralScalarString(text)
+    return FoldedScalarString(text)
+
+
 def _sentence_to_rt(sentence: Sentence) -> CommentedMap:
     cm = CommentedMap()
     cm["id"] = sentence.id
     if sentence.text is not None:
         if len(sentence.text) > 70 or "\n" in sentence.text:
-            cm["text"] = FoldedScalarString(sentence.text)
+            cm["text"] = _block_scalar(sentence.text)
         else:
             cm["text"] = sentence.text
     cm["claim"] = sentence.claim
@@ -115,9 +140,9 @@ def _paragraph_to_rt(paragraph: Paragraph) -> CommentedMap:
     if paragraph.sentences:
         cm["sentences"] = [_sentence_to_rt(s) for s in paragraph.sentences]
     elif paragraph.text is not None:
-        cm["text"] = FoldedScalarString(paragraph.text)
+        cm["text"] = _block_scalar(paragraph.text)
     elif paragraph.content is not None:
-        cm["content"] = FoldedScalarString(paragraph.content)
+        cm["content"] = _block_scalar(paragraph.content, verbatim="\n" in paragraph.content)
     if paragraph.status is not None:
         cm["status"] = paragraph.status.value
     if paragraph.author is not None:
@@ -151,44 +176,53 @@ def _patch_mapping(target: CommentedMap, source: CommentedMap) -> CommentedMap:
     """Patch values from source into target while preserving comments and key order."""
     # Update existing keys and insert new keys
     for key, val in source.items():
-        if (
-            key in target
-            and isinstance(target[key], CommentedMap)
-            and isinstance(val, CommentedMap)
+        old = target.get(key)
+        if isinstance(old, CommentedMap) and isinstance(val, CommentedMap):
+            _patch_mapping(old, val)
+        elif isinstance(old, CommentedSeq) and isinstance(val, list):
+            _patch_list(old, val)
+        elif old != val or (
+            isinstance(old, FoldedScalarString) and isinstance(val, LiteralScalarString)
         ):
-            _patch_mapping(target[key], val)
-        elif (
-            key in target
-            and isinstance(target[key], list)
-            and isinstance(val, list)
-            and key in ("paragraphs", "sentences", "sections")
-        ):
-            _patch_node_list(target[key], val)
-        else:
             target[key] = val
-    # Remove keys dropped by the model
+    # Remove keys dropped by the model, but keep defaults the author spelled out
     for key in list(target.keys()):
-        if key not in source:
+        if key not in source and target[key] and (key, target[key]) != ("kind", "prose"):
             del target[key]
     return target
 
 
-def _patch_node_list(target: list[Any], source: list[CommentedMap]) -> None:
-    """Patch an ordered list of node mappings by ID, preserving comments on unchanged nodes."""
-    existing_by_id: dict[str, CommentedMap] = {}
-    for item in target:
-        if isinstance(item, CommentedMap) and "id" in item:
-            existing_by_id[str(item["id"])] = item
+def _item_key(item: Any) -> str:
+    """Identify a list item by node ID, or by value when it has none."""
+    return str(item["id"]) if isinstance(item, dict) and "id" in item else str(item)
 
-    new_items: list[CommentedMap] = []
+
+def _patch_list(target: CommentedSeq, source: list[Any]) -> None:
+    """Patch an ordered list in place, keeping the comments of items that remain."""
+    existing = {_item_key(item): item for item in target}
+    comments = {
+        _item_key(item): target.ca.items[idx]
+        for idx, item in enumerate(target)
+        if idx in target.ca.items
+    }
+
+    new_items: list[Any] = []
     for src_item in source:
-        node_id = str(src_item.get("id", ""))
-        if node_id in existing_by_id:
-            new_items.append(_patch_mapping(existing_by_id[node_id], src_item))
+        old = existing.get(_item_key(src_item))
+        if isinstance(old, CommentedMap) and isinstance(src_item, CommentedMap):
+            new_items.append(_patch_mapping(old, src_item))
         else:
             new_items.append(src_item)
 
     target[:] = new_items
+    for idx, item in enumerate(target):
+        if _item_key(item) in comments:
+            target.ca.items[idx] = comments[_item_key(item)]
+
+
+def update_section_rt(existing_rt: CommentedMap, section: Section) -> CommentedMap:
+    """Patch a Section into its round-trip YAML data, preserving comments and key order."""
+    return _patch_mapping(existing_rt, section_to_rt(section))
 
 
 def load_section_rt(path: Path) -> tuple[Section, CommentedMap]:
@@ -213,9 +247,10 @@ def save_section(
     existing_rt: CommentedMap | None = None,
 ) -> None:
     """Save a Section to YAML, preserving comments and key order if existing_rt is given."""
-    fresh = section_to_rt(section)
-    data = _patch_mapping(existing_rt, fresh) if existing_rt is not None else fresh
-    dump_yaml_rt(data, path)
+    if existing_rt is not None:
+        dump_yaml_rt(update_section_rt(existing_rt, section), path)
+    else:
+        dump_yaml_rt(section_to_rt(section), path)
 
 
 def _load_list_file[T](path: Path, model_cls: type[T]) -> list[T]:

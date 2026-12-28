@@ -81,7 +81,11 @@ def format_results(results: Iterable[tuple[StyleExample, Report]]) -> str:
 
 
 def run(client: JudgeClient) -> list[tuple[StyleExample, Report]]:
-    return [(ex, run_judge(ex.project(), client, passes=ex.passes)) for ex in load_examples()]
+    results = [(ex, run_judge(ex.project(), client, passes=ex.passes)) for ex in load_examples()]
+    for ex, report in results:
+        if report.unchecked:
+            raise RuntimeError(f"{ex.id}: {report.unchecked_note}")
+    return results
 
 
 def main() -> None:

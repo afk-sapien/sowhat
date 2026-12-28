@@ -214,9 +214,15 @@ def test_check_judge_sends_the_expected_json_schema(tmp_path: Path) -> None:
     assert res.exit_code == 0
 
     def model(_system_prompt: str, user_prompt: str) -> dict[str, Any]:
-        # A model that is not told the field names picks its own, and sowhat drops the finding.
+        # A model that is not told the field names picks its own, and sowhat rejects the reply.
         field = "message" if '"message": {"type": "string"}' in user_prompt else "explanation"
-        return {"findings": [{"code": "S09", field: "No antecedent.", "evidence": ["point"]}]}
+        return {
+            "reconstructed_claim": "The first point is A.",
+            "inferred_relation": "opens",
+            "groupings": [],
+            "reader_test": [],
+            "findings": [{"code": "S09", field: "No antecedent.", "evidence": ["point"]}],
+        }
 
     client = MockJudgeClient(model)
     with patch("sowhat.cli.create_client", return_value=client):

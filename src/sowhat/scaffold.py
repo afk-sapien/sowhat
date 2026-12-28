@@ -8,7 +8,7 @@ from typing import Any
 
 from ruamel.yaml.comments import CommentedMap
 
-from sowhat.load import dump_yaml_rt, save_section
+from sowhat.load import dump_yaml_rt, save_section, section_filename
 from sowhat.model import (
     Budget,
     DocumentManifest,
@@ -193,14 +193,16 @@ def init_project(
     title: str | None = None,
     audience: str | None = None,
     takeaway: str | None = None,
+    force: bool = False,
 ) -> Path:
     """Scaffold a new sowhat project directory with planned section skeletons.
 
     Loads `schema_name` via `load_schema`, or creates a minimal schema-free
-    skeleton when `schema_name` is ``"none"``.
+    skeleton when `schema_name` is ``"none"``. Raises `FileExistsError` before writing
+    anything when doc.yaml or a section file exists. Existing ledger and config files
+    are left alone. `force` overwrites all of them.
     """
     project_dir = Path(target_dir)
-    project_dir.mkdir(parents=True, exist_ok=True)
 
     schema: DocumentSchema | None = None
     if schema_name and schema_name.strip().lower() != "none":
@@ -219,7 +221,7 @@ def init_project(
 
     doc_id = _slugify(project_dir.name, fallback="doc")
     used_ids: set[str] = {doc_id}
-    section_files: list[str] = []
+    sections: dict[str, Section] = {}
     prev_sec_id: str | None = None
     prev_heading: str | None = None
 
@@ -230,11 +232,21 @@ def init_project(
             prev_heading=prev_heading,
             used_ids=used_ids,
         )
-        filename = f"{section.id}.yaml"
-        save_section(section, project_dir / filename)
-        section_files.append(filename)
+        sections[section_filename(section.id)] = section
         prev_sec_id = section.id
         prev_heading = section.heading
+
+    if not force:
+        for filename in ("doc.yaml", *sections):
+            if (project_dir / filename).exists():
+                raise FileExistsError(
+                    f"{project_dir / filename} already exists. Nothing was written. "
+                    "Use --force to overwrite the existing project."
+                )
+
+    project_dir.mkdir(parents=True, exist_ok=True)
+    for filename, section in sections.items():
+        save_section(section, project_dir / filename)
 
     manifest = DocumentManifest(
         id=doc_id,
@@ -251,14 +263,19 @@ def init_project(
             else "TODO: State the single claim the reader should leave with."
         ),
         budget=doc_budget,
-        sections=section_files,
+        sections=list(sections),
     )
     dump_yaml_rt(_doc_manifest_to_rt(manifest), project_dir / "doc.yaml")
 
-    (project_dir / "facts.yaml").write_text(_FACTS_HEADER, encoding="utf-8")
-    (project_dir / "glossary.yaml").write_text(_GLOSSARY_HEADER, encoding="utf-8")
-    (project_dir / "waivers.yaml").write_text(_WAIVERS_HEADER, encoding="utf-8")
-    (project_dir / "verified.yaml").write_text(_VERIFIED_HEADER, encoding="utf-8")
-    (project_dir / "sowhat.toml").write_text(_DEFAULT_TOML, encoding="utf-8")
+    for filename, content in (
+        ("facts.yaml", _FACTS_HEADER),
+        ("glossary.yaml", _GLOSSARY_HEADER),
+        ("waivers.yaml", _WAIVERS_HEADER),
+        ("verified.yaml", _VERIFIED_HEADER),
+        ("sowhat.toml", _DEFAULT_TOML),
+    ):
+        path = project_dir / filename
+        if force or not path.exists():
+            path.write_text(content, encoding="utf-8")
 
     return project_dir

@@ -132,25 +132,17 @@ def _extract_json(text: str, *, _depth: int = 0) -> dict[str, Any]:
     except json.JSONDecodeError:
         pass
 
-    # 2. Fenced code blocks (```json ... ``` or ``` ... ```)
-    for match in _FENCE_RE.finditer(cleaned):
-        block = match.group(1).strip()
-        if not block:
-            continue
-        try:
-            parsed = json.loads(block)
-            if isinstance(parsed, dict):
-                return _unwrap_envelope(parsed, depth=_depth)
-        except json.JSONDecodeError:
-            continue
-
-    # 3. Balanced JSON object scan within surrounding prose
-    for candidate in _iter_balanced_objects(cleaned):
+    # 2. Fenced code blocks, then 3. balanced JSON objects within surrounding prose.
+    # Prose can hold other objects, such as "the empty set {}", so skip those that answer nothing.
+    fenced = [match.group(1) for match in _FENCE_RE.finditer(cleaned)]
+    for candidate in [*fenced, *_iter_balanced_objects(cleaned)]:
         try:
             parsed = json.loads(candidate)
             if isinstance(parsed, dict):
-                return _unwrap_envelope(parsed, depth=_depth)
-        except json.JSONDecodeError:
+                data = _unwrap_envelope(parsed, depth=_depth)
+                if _DOMAIN_KEYS & data.keys():
+                    return data
+        except ValueError:
             continue
 
     excerpt = cleaned[:200].replace("\n", " ")

@@ -408,10 +408,14 @@ def test_reader_test_overrules_the_claim_based_deletion_test(
     bundle = prepare_judge_tasks(project, passes=["J2", "J9"])
     replies: dict[str, dict[str, Any]] = {
         f"J2:{sentence}": {"findings": [{"code": "S01", "message": "Not needed.", "evidence": []}]},
-        "J9": {"reader_test": [{"node": sentence, "loss": "-", "would_notice": would_notice}]},
+        "J2": {"findings": []},
+        "J9": {
+            "reader_test": [{"node": sentence, "loss": "-", "would_notice": would_notice}],
+            "findings": [],
+        },
     }
     verdicts = [
-        JudgeVerdict.from_raw_dict(t, replies.get(t.task_id) or replies.get(t.pass_name) or {})
+        JudgeVerdict.from_raw_dict(t, replies.get(t.task_id) or replies[t.pass_name])
         for t in bundle.tasks
     ]
     codes = {f.code for f in apply_judge_verdicts(project, bundle, verdicts).findings}

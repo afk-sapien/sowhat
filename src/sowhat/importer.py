@@ -9,7 +9,7 @@ from typing import Any
 
 from ruamel.yaml.comments import CommentedMap
 
-from sowhat.load import dump_yaml_rt, loads_yaml_rt, save_section
+from sowhat.load import dump_yaml_rt, loads_yaml_rt, save_section, section_filename
 from sowhat.model import (
     Document,
     Link,
@@ -51,6 +51,23 @@ _FRONTMATTER_RE = re.compile(
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 _FENCE_OPEN_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
 _FIGURE_RE = re.compile(r"^\s*!\[[^\]]*\]\([^)]+\)\s*(?:\{[^}]*\})?\s*$")
+_SETEXT_RE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+_QUOTE_RE = re.compile(r"^ {0,3}>")
+_INDENTED_CODE_RE = re.compile(r"^(?: {4}| {0,3}\t)")
+_LINK_DEF_RE = re.compile(
+    r"""^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(?:<[^>]*>|\S+)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$"""
+)
+_HTML_RAW_RE = re.compile(
+    r"^ {0,3}<(?:(!--)|(script|pre|style|textarea)(?=[\s>]|$))", re.IGNORECASE
+)
+_HTML_BLOCK_RE = re.compile(
+    r"^ {0,3}</?(?:address|article|aside|blockquote|body|caption|center|col|colgroup|dd|details|"
+    r"dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hr|html|"
+    r"iframe|legend|li|link|main|menu|nav|ol|optgroup|option|p|param|section|summary|table|"
+    r"tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[\s/>]|$)",
+    re.IGNORECASE,
+)
+_HTML_LONE_TAG_RE = re.compile(r"^ {0,3}</?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?/?>\s*$")
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$")
 _CITE_KEY_RE = re.compile(r"@([a-zA-Z0-9_.:-]+)")
@@ -193,6 +210,8 @@ def _extract_cites(text: str) -> list[str]:
 
 @dataclass
 class _RawBlock:
+    """A classified block. Quotes, HTML, and link definitions use CODE to stay verbatim."""
+
     kind: ParagraphKind
     text: str
 
@@ -215,6 +234,33 @@ def _is_table_start(lines: list[str], idx: int) -> bool:
     return line.startswith("|") and line.endswith("|") and line.count("|") >= 2
 
 
+def _verbatim_end(line: str) -> re.Pattern[str] | None:
+    """Return the closing pattern if line opens a fence or raw HTML that may hold blank lines."""
+    if fence := _FENCE_OPEN_RE.match(line):
+        marks = fence.group(2)
+        return re.compile(rf"^[ \t]*{re.escape(marks[0])}{{{len(marks)},}}[ \t]*$")
+    if html := _HTML_RAW_RE.match(line):
+        end = re.compile("-->" if html.group(1) else rf"</{html.group(2)}>", re.IGNORECASE)
+        return None if end.search(line, html.end()) else end
+    return None
+
+
+def _interrupts_prose(lines: list[str], idx: int) -> bool:
+    """Return True if lines[idx] ends a prose paragraph without a blank line before it."""
+    line = lines[idx]
+    return bool(
+        not line.strip()
+        or _FENCE_OPEN_RE.match(line)
+        or line.strip().startswith("$$")
+        or _FIGURE_RE.match(line)
+        or _LIST_ITEM_RE.match(line)
+        or _QUOTE_RE.match(line)
+        or _HTML_RAW_RE.match(line)
+        or _HTML_BLOCK_RE.match(line)
+        or _is_table_start(lines, idx)
+    )
+
+
 def _parse_blocks(lines: list[str]) -> list[_RawBlock]:
     """Parse section body lines into classified prose and non-prose blocks."""
     blocks: list[_RawBlock] = []
@@ -229,20 +275,42 @@ def _parse_blocks(lines: list[str]) -> list[_RawBlock]:
             i += 1
             continue
 
-        # Fenced code block
-        fence_match = _FENCE_OPEN_RE.match(line)
-        if fence_match:
-            fence_chars = fence_match.group(2)
-            fence_char = fence_chars[0]
-            fence_len = len(fence_chars)
+        # Fenced code block, or raw HTML that runs to its closing tag
+        end_re = _verbatim_end(line)
+        if end_re is not None or _HTML_RAW_RE.match(line):
             buf = [line]
             i += 1
-            close_re = re.compile(rf"^[ \t]*{re.escape(fence_char)}{{{fence_len},}}[ \t]*$")
-            while i < n:
+            while end_re is not None and i < n:
                 buf.append(lines[i])
-                if close_re.match(lines[i]):
-                    i += 1
+                i += 1
+                if end_re.search(buf[-1]):
                     break
+            blocks.append(_RawBlock(kind=ParagraphKind.CODE, text="\n".join(buf)))
+            continue
+
+        # HTML block, which runs to the next blank line
+        if _HTML_BLOCK_RE.match(line) or _HTML_LONE_TAG_RE.match(line):
+            buf = []
+            while i < n and lines[i].strip():
+                buf.append(lines[i])
+                i += 1
+            blocks.append(_RawBlock(kind=ParagraphKind.CODE, text="\n".join(buf)))
+            continue
+
+        # Blockquote, including unmarked continuation lines
+        if _QUOTE_RE.match(line):
+            buf = []
+            while i < n and (_QUOTE_RE.match(lines[i]) or not _interrupts_prose(lines, i)):
+                buf.append(lines[i])
+                i += 1
+            blocks.append(_RawBlock(kind=ParagraphKind.CODE, text="\n".join(buf)))
+            continue
+
+        # Link definitions
+        if _LINK_DEF_RE.match(line):
+            buf = []
+            while i < n and _LINK_DEF_RE.match(lines[i]):
+                buf.append(lines[i])
                 i += 1
             blocks.append(_RawBlock(kind=ParagraphKind.CODE, text="\n".join(buf)))
             continue
@@ -295,22 +363,22 @@ def _parse_blocks(lines: list[str]) -> list[_RawBlock]:
             blocks.append(_RawBlock(kind=ParagraphKind.LIST, text="\n".join(buf)))
             continue
 
+        # Indented code, or the indented continuation of a list item
+        if _INDENTED_CODE_RE.match(line):
+            buf = []
+            while i < n and (not lines[i].strip() or _INDENTED_CODE_RE.match(lines[i])):
+                buf.append(lines[i])
+                i += 1
+            after_list = bool(blocks) and blocks[-1].kind == ParagraphKind.LIST
+            kind = ParagraphKind.LIST if after_list else ParagraphKind.CODE
+            blocks.append(_RawBlock(kind=kind, text="\n".join(buf).rstrip()))
+            continue
+
         # Regular prose paragraph
         buf = [line]
         i += 1
-        while i < n:
-            nxt = lines[i]
-            nxt_stripped = nxt.strip()
-            if (
-                not nxt_stripped
-                or _FENCE_OPEN_RE.match(nxt)
-                or nxt_stripped.startswith("$$")
-                or _FIGURE_RE.match(nxt)
-                or _LIST_ITEM_RE.match(nxt)
-                or _is_table_start(lines, i)
-            ):
-                break
-            buf.append(nxt)
+        while i < n and not _interrupts_prose(lines, i):
+            buf.append(lines[i])
             i += 1
         blocks.append(_RawBlock(kind=ParagraphKind.PROSE, text="\n".join(buf)))
 
@@ -328,12 +396,12 @@ def _split_frontmatter(md_text: str) -> tuple[dict[str, Any] | None, str]:
 
 
 def _parse_section_tree(body: str, default_heading: str) -> list[_SectionDraft]:
-    """Split Markdown body by headings (outside code fences) into a tree of _SectionDraft."""
+    """Split Markdown body by headings (outside code and raw HTML) into a _SectionDraft tree."""
     lines = body.splitlines()
     roots: list[_SectionDraft] = []
     stack: list[_SectionDraft] = []
     current_lines: list[str] = []
-    active_fence: tuple[str, int] | None = None
+    verbatim_end: re.Pattern[str] | None = None
 
     def _flush_lines() -> None:
         nonlocal current_lines
@@ -350,35 +418,44 @@ def _parse_section_tree(body: str, default_heading: str) -> list[_SectionDraft]:
         stack[-1].blocks.extend(_parse_blocks(current_lines))
         current_lines = []
 
+    def _open_section(level: int, heading: str) -> None:
+        _flush_lines()
+        draft = _SectionDraft(level=level, heading=heading)
+        while stack and stack[-1].level >= level:
+            stack.pop()
+        if stack:
+            stack[-1].children.append(draft)
+        else:
+            roots.append(draft)
+        stack.append(draft)
+
     for line in lines:
-        if active_fence is not None:
+        if verbatim_end is not None:
             current_lines.append(line)
-            fence_char, fence_len = active_fence
-            if re.match(rf"^[ \t]*{re.escape(fence_char)}{{{fence_len},}}[ \t]*$", line):
-                active_fence = None
+            if verbatim_end.search(line):
+                verbatim_end = None
             continue
 
-        fence_match = _FENCE_OPEN_RE.match(line)
-        if fence_match:
-            fence_chars = fence_match.group(2)
-            active_fence = (fence_chars[0], len(fence_chars))
+        verbatim_end = _verbatim_end(line)
+        if verbatim_end is not None:
             current_lines.append(line)
             continue
 
         heading_match = _HEADING_RE.match(line)
         if heading_match:
-            _flush_lines()
-            level = len(heading_match.group(1))
-            heading_text = heading_match.group(2).strip() or "Untitled"
-            draft = _SectionDraft(level=level, heading=heading_text)
-            while stack and stack[-1].level >= level:
-                stack.pop()
-            if stack:
-                stack[-1].children.append(draft)
-            else:
-                roots.append(draft)
-            stack.append(draft)
+            _open_section(len(heading_match.group(1)), heading_match.group(2).strip() or "Untitled")
             continue
+
+        # An underline turns the prose paragraph right above it into a heading
+        underline = _SETEXT_RE.match(line)
+        if underline and current_lines and current_lines[-1].strip():
+            above = _parse_blocks(current_lines)[-1]
+            if above.kind == ParagraphKind.PROSE:
+                del current_lines[-len(above.text.splitlines()) :]
+                _open_section(
+                    1 if underline.group(1)[0] == "=" else 2, " ".join(above.text.split())
+                )
+                continue
 
         current_lines.append(line)
 
@@ -507,24 +584,30 @@ def import_markdown(
     )
 
 
-def import_markdown_to_dir(md_path: Path, output_dir: Path) -> Path:
+def import_markdown_to_dir(md_path: Path, output_dir: Path, *, force: bool = False) -> Path:
     """Import a Markdown file into a ready-to-load sowhat project directory.
 
     Writes doc.yaml, one YAML file per top-level section, and empty
     facts.yaml, glossary.yaml, and waivers.yaml files. Returns the path
-    to the written doc.yaml.
+    to the written doc.yaml. Raises `FileExistsError` before writing anything when
+    doc.yaml or a section file exists, unless `force` is set.
     """
     md_text = md_path.read_text(encoding="utf-8")
     doc_id = _slugify(md_path.stem, max_words=4, fallback="imported")
     document = import_markdown(md_text, doc_id=doc_id)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    section_files = [section_filename(section.id) for section in document.sections]
+    if not force:
+        for filename in ("doc.yaml", *section_files):
+            if (output_dir / filename).exists():
+                raise FileExistsError(
+                    f"{output_dir / filename} already exists. Nothing was written. "
+                    "Use --force to overwrite the existing project."
+                )
 
-    section_files: list[str] = []
-    for section in document.sections:
-        sec_filename = f"{section.id}.yaml"
-        save_section(section, output_dir / sec_filename)
-        section_files.append(sec_filename)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for section, filename in zip(document.sections, section_files, strict=True):
+        save_section(section, output_dir / filename)
 
     manifest = CommentedMap()
     manifest["id"] = document.id

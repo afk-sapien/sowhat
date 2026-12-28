@@ -4,7 +4,19 @@
 
 Instead of pattern-matching AI vocabulary, `sowhat` attaches explicit `claim`, `adds`, and rhetorical `link` metadata to sentences, paragraphs, and sections, checks structure and factual ledgers deterministically, and runs **blind multi-pass judging** using your existing local coding-agent subscriptions (zero API keys required).
 
-## Example
+## What it finds
+
+Each row is real output on an invented text from [evals/style/examples.yaml](evals/style/examples.yaml). Messages are shortened. The last column is a version that `sowhat` did not flag.
+
+| Sentence | What `sowhat` said | Not flagged |
+|---|---|---|
+| "Patients over 65 should take half a dose, have their kidney function tested every year, and store the bottle below 25 °C." | `S18` misleading-grouping: "implies that younger patients need not store the bottle below 25 °C." | "Patients over 65 should take half a dose, have their kidney function tested every year, and be checked for dizziness at each visit." |
+| "The correction does not imply that observers were careless." | `S19` answers-the-critic: "defends against a charge that observers were careless, which the text never raises." | "The correction assumes that birds do not move between counts, so mobile flocks are overcounted." |
+| "It deals with gaps in the weight readings and comes up with a swarm date for each hive." | `S20` wrong-register: "'deals with' does not say how gaps are treated (e.g., interpolated or excluded)." | "It fills gaps in the weight readings and estimates a swarm date for each hive." |
+
+It also misses things. A single run can miss a fault that the next run finds, and it does not catch sentences that are only hard to follow.
+
+## How it works
 
 Each sentence declares what it claims, what it adds, and how it links to an earlier node:
 
@@ -135,7 +147,7 @@ uv run sowhat diff v1/ v2/                           # claim & link diff
 - **Deterministic + style checks (`sowhat check`):** Free, runs locally in ~10 ms per 1,000 words.
 - **Judge passes (`--judge` / subagent):**
   - **$0 extra** when run through an existing Claude, Codex, Gemini, or Ollama setup via the subagent loop or local CLI.
-  - On metered APIs, a full ~1,750-word JOSS paper runs ~30–180 deduplicated tasks depending on which passes you select (`J4`+`J5`+`J6`+`J7` paragraph/section passes ≈ 60–80 KB total; adding per-sentence `J1`–`J3` ≈ 250–350 KB total), roughly **$0.15–$1.00** on a mid-tier model cold.
+  - On metered APIs, the number of calls depends on which passes you select. `J1` to `J3` run once per sentence and make up most of them, and the price depends on the model. Measured on Claude Opus 5.6 at list price, the paragraph passes (`--passes J5,J8,J9,J10,J11`) took 94 calls and $1.80 for two papers with about 2,300 words in total. All passes on the same papers would be 582 calls, or about $10.
   - Subsequent edits only re-run changed/dependent nodes thanks to SHA-256 content caching (`.sowhat/judge_cache.json`).
 
 ## MCP server
