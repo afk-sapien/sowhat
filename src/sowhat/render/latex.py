@@ -20,14 +20,13 @@ _PROSE_TOKEN_RE = re.compile(
         | \\.
         | \$\$.+?\$\$ | \$(?=\S)(?:\\.|[^$\\])+?(?<=\S)\$(?!\d)
         | \[@[^\]]+\] | (?<!\w)@\w[\w:.-]*
-        | https?://[^\s)\]}>]+
     ) | [%&#_]""",
     re.VERBOSE | re.DOTALL,
 )
 
 
 def _escape_prose(text: str) -> str:
-    """Escape %, &, #, and _ outside commands, math, citations, and URLs."""
+    """Escape %, &, #, and _ outside commands, math, and citations."""
     return _PROSE_TOKEN_RE.sub(lambda m: m[0] if m["keep"] else f"\\{m[0]}", text)
 
 

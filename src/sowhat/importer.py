@@ -69,6 +69,9 @@ _HTML_BLOCK_RE = re.compile(
 )
 _HTML_LONE_TAG_RE = re.compile(r"^ {0,3}</?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?/?>\s*$")
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+# Only a numbered list that starts with 1 can follow prose directly, so a wrapped "2019." is prose.
+_LIST_AFTER_PROSE_RE = re.compile(r"^\s*(?:[-*+]|1[.)])\s+")
+_THEMATIC_BREAK_RE = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
 _TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$")
 _CITE_KEY_RE = re.compile(r"@([a-zA-Z0-9_.:-]+)")
 
@@ -210,7 +213,7 @@ def _extract_cites(text: str) -> list[str]:
 
 @dataclass
 class _RawBlock:
-    """A classified block. Quotes, HTML, and link definitions use CODE to stay verbatim."""
+    """A classified block. Quotes, HTML, breaks, and link definitions use CODE to stay verbatim."""
 
     kind: ParagraphKind
     text: str
@@ -253,7 +256,8 @@ def _interrupts_prose(lines: list[str], idx: int) -> bool:
         or _FENCE_OPEN_RE.match(line)
         or line.strip().startswith("$$")
         or _FIGURE_RE.match(line)
-        or _LIST_ITEM_RE.match(line)
+        or _LIST_AFTER_PROSE_RE.match(line)
+        or _THEMATIC_BREAK_RE.match(line)
         or _QUOTE_RE.match(line)
         or _HTML_RAW_RE.match(line)
         or _HTML_BLOCK_RE.match(line)
@@ -286,6 +290,12 @@ def _parse_blocks(lines: list[str]) -> list[_RawBlock]:
                 if end_re.search(buf[-1]):
                     break
             blocks.append(_RawBlock(kind=ParagraphKind.CODE, text="\n".join(buf)))
+            continue
+
+        # Thematic break
+        if _THEMATIC_BREAK_RE.match(line):
+            blocks.append(_RawBlock(kind=ParagraphKind.CODE, text=line))
+            i += 1
             continue
 
         # HTML block, which runs to the next blank line

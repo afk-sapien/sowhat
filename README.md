@@ -147,7 +147,7 @@ uv run sowhat diff v1/ v2/                           # claim & link diff
 - **Deterministic + style checks (`sowhat check`):** Free, runs locally in ~10 ms per 1,000 words.
 - **Judge passes (`--judge` / subagent):**
   - **$0 extra** when run through an existing Claude, Codex, Gemini, or Ollama setup via the subagent loop or local CLI.
-  - On metered APIs, the number of calls depends on which passes you select. `J1` to `J3` run once per sentence and make up most of them, and the price depends on the model. Measured on Claude Opus 5.6 at list price, the paragraph passes (`--passes J5,J8,J9,J10,J11`) took 94 calls and $1.80 for two papers with about 2,300 words in total. All passes on the same papers would be 582 calls, or about $10.
+  - On metered APIs, the number of calls depends on which passes you select. `J1` to `J3` run once per sentence and make up most of them, and the price depends on the model. Measured on Claude Opus 5.6 at list price, the paragraph passes (`--passes J5,J8,J9,J10,J11`) took 94 calls and $1.80 for two papers with about 2,300 words in total. All passes on the same papers would be 582 calls. That was not run, but at the same price per call it would be about $11.
   - Subsequent edits only re-run changed/dependent nodes thanks to SHA-256 content caching (`.sowhat/judge_cache.json`).
 
 ## MCP server

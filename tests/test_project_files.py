@@ -300,6 +300,38 @@ def test_config_rejects_an_unknown_table(tmp_path: Path) -> None:
         load_config(tmp_path)
 
 
+def _blocks(markdown: str) -> list[tuple[ParagraphKind, str]]:
+    return [
+        (
+            p.kind,
+            p.content if p.content is not None else " ".join(s.text or "" for s in p.sentences),
+        )
+        for section in import_markdown(markdown).sections
+        for p in section.paragraphs
+    ]
+
+
+def test_wrapped_line_that_starts_with_a_number_stays_in_its_sentence() -> None:
+    text = "The survey ended in\n2019. The next one starts in 2027."
+    assert _blocks(f"# Survey\n\n{text}") == [(ParagraphKind.PROSE, " ".join(text.split()))]
+
+
+def test_numbered_list_that_starts_with_one_can_follow_prose() -> None:
+    assert _blocks("# Steps\n\nDo this:\n1. Read.\n2. Write.") == [
+        (ParagraphKind.PROSE, "Do this:"),
+        (ParagraphKind.LIST, "1. Read.\n2. Write."),
+    ]
+
+
+@pytest.mark.parametrize("line", ["---", "***", "* * *", "_ _ _"])
+def test_thematic_break_is_not_prose(line: str) -> None:
+    assert _blocks(f"# A\n\nOne.\n\n{line}\n\nTwo.") == [
+        (ParagraphKind.PROSE, "One."),
+        (ParagraphKind.CODE, line),
+        (ParagraphKind.PROSE, "Two."),
+    ]
+
+
 def test_import_keeps_an_existing_project_unless_forced(tmp_path: Path) -> None:
     source = tmp_path / "new.md"
     source.write_text("# Summary\n\nThe new text.\n", encoding="utf-8")

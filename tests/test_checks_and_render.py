@@ -214,8 +214,10 @@ def test_l01_standalone_section_file(tmp_path: Path) -> None:
         ("Let $x_1$ and \\(y_2\\) be 5%.", "Let $x_1$ and \\(y_2\\) be 5\\%."),
         (
             "See [@a_b] at https://x.org/a_b#c now_then.",
-            "See [@a_b] at https://x.org/a_b#c now\\_then.",
+            "See [@a_b] at https://x.org/a\\_b\\#c now\\_then.",
         ),
+        ("See https://x.org/a%20b?c=1&d=2 for it.", r"See https://x.org/a\%20b?c=1\&d=2 for it."),
+        (r"See \url{https://x.org/a%20b_c} for it.", r"See \url{https://x.org/a%20b_c} for it."),
         (r"It is \textbf{50% off} here.", r"It is \textbf{50\% off} here."),
         ("It costs $5 or 50% of $10.", r"It costs $5 or 50\% of $10."),
         (
