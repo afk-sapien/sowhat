@@ -76,13 +76,15 @@ Four judge passes look for faults that survive when every sentence is true and h
 | `S20` wrong-register | Does this sentence sound like the exemplar? Runs only when `doc.yaml` sets `exemplar:`. |
 | `D05` wrong-emphasis | Does the opening present the main subject of the takeaway, or only one use of it? |
 
+An `S18` finding that starts with `Check this fact:` rests on the model's own knowledge, so verify it before you edit.
+
 They were built on a few examples, and subtle cases still get through. See [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Benchmark Results
 
 **`sowhat` has not been shown to beat a single strong prompt.** On text it was never tuned on, one prompt found as many faults with far fewer model calls.
 
-These numbers were measured before the style checks (`S18`, `S19`, `S20`, `D05`) and the changes to `S01` and `S15` were added. They have not been measured again.
+These numbers were measured before the style checks (`S18`, `S19`, `S20`, `D05`) and the changes to `S01`, `S09`, and `S15` were added. They have not been measured again.
 
 The held-out set is 20 paragraphs from published JOSS papers, each in its original form and with two seeded faults (40 faults). Both systems used the same model, Claude Opus 5.6. Each cell gives run 1 / run 2.
 
