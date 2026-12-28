@@ -3,10 +3,14 @@
 import json
 import sys
 from pathlib import Path
+from typing import Any
+from unittest.mock import patch
 
 from typer.testing import CliRunner
 
 from sowhat.cli import app
+from sowhat.judge import MockJudgeClient, prepare_judge_tasks
+from sowhat.load import load_project
 from sowhat.render.markdown import render_markdown
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -200,6 +204,36 @@ def test_cli_workflow_init_check_brief_diff_graph_import_judge(tmp_path: Path) -
     findings = json.loads(res.stdout)
     codes = {f["code"] for f in findings}
     assert "S03" in codes or "L03" in codes
+
+
+def test_check_judge_sends_the_expected_json_schema(tmp_path: Path) -> None:
+    source = tmp_path / "draft.md"
+    source.write_text("# Summary\n\nThe first point is A. The second point is B.\n", "utf-8")
+    project_dir = tmp_path / "project"
+    res = runner.invoke(app, ["import", str(source), "--out", str(project_dir)])
+    assert res.exit_code == 0
+
+    def model(_system_prompt: str, user_prompt: str) -> dict[str, Any]:
+        # A model that is not told the field names picks its own, and sowhat drops the finding.
+        field = "message" if '"message": {"type": "string"}' in user_prompt else "explanation"
+        return {"findings": [{"code": "S09", field: "No antecedent.", "evidence": ["point"]}]}
+
+    client = MockJudgeClient(model)
+    with patch("sowhat.cli.create_client", return_value=client):
+        res = runner.invoke(
+            app, ["check", str(project_dir), "--judge", "--provider", "claude", "--format", "json"]
+        )
+
+    messages = [f["message"] for f in json.loads(res.stdout) if f["source"].startswith("judge:")]
+    assert "No antecedent." in messages
+
+    # Every pass gets the same schema that `judge prepare` writes out.
+    tasks = prepare_judge_tasks(load_project(project_dir)).tasks
+    assert len(client.calls) == len(tasks) > 0
+    for task, (system_prompt, user_prompt) in zip(tasks, client.calls, strict=True):
+        assert system_prompt == task.system_prompt
+        assert user_prompt.startswith(task.user_prompt)
+        assert json.dumps(task.expected_json_schema) in user_prompt
 
 
 def test_eval_suite_inventory_and_deterministic_runner() -> None:

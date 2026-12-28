@@ -45,7 +45,10 @@ def run_judge(
     verdicts: list[JudgeVerdict] = []
     for _ in range(total_runs):
         for task in bundle.tasks:
-            data = client.complete_json(task.system_prompt, task.user_prompt)
+            schema = json.dumps(task.expected_json_schema)
+            data = client.complete_json(
+                task.system_prompt, f"{task.user_prompt}\n\nExpected JSON schema:\n{schema}"
+            )
             verdicts.append(
                 JudgeVerdict.from_raw_dict(
                     task,
