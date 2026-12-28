@@ -1,0 +1,3 @@
+- term: CIF
+  definition: The Crystallographic Information File, a standard format for crystal structures.
+  aliases_allowed: [Crystallographic Information File]

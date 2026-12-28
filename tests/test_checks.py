@@ -312,10 +312,10 @@ def test_structure_schema_checks_x01_and_d03() -> None:
 
 
 def test_worked_example_triggers_expected_joss_schema_checks() -> None:
-    proj = load_project(REPO_ROOT / "examples" / "peptacular")
+    proj = load_project(REPO_ROOT / "examples" / "latticekit")
     report = run_deterministic_checks(proj)
     codes = {f.code for f in report.findings}
-    # peptacular example only contains Summary so far -> missing sections + under doc budget
+    # latticekit example only contains Summary so far -> missing sections + under doc budget
     assert "X01" in codes
     assert "D04" in codes
     # Summary itself is clean: no sentence/link/paragraph faults
@@ -424,7 +424,7 @@ def test_terms_checks_s16_x09_s15_and_s17_prefilter() -> None:
         [
             _sent(
                 "s0",
-                "Analysts compute mass-to-charge ratio (m/z) and inspect ProForma strings.",
+                "Analysts compute mass-to-charge ratio (m/z) and isotope composition from ProForma.",
                 to="parent",
                 rel=Relation.OPENS,
             ),
@@ -476,6 +476,21 @@ def test_terms_checks_s16_x09_s15_and_s17_prefilter() -> None:
     assert ("X09", "sec1") in pairs  # ProForma used in sec1 before defined in sec2
     assert ("S15", "s2") in pairs  # isotope labels used in s2
     assert ("S15", "s3") not in pairs  # explicit contrast "Unlike isotope labels" is skipped
+
+    # Drift needs both names. The phrase alone is correct use, and one sentence with both contrasts them.
+    for text, drifts in [
+        ("It records isotope labels.", False),
+        ("It predicts isotope composition and records isotope labels.", False),
+        ("It predicts isotope composition. It then reports the isotope labels.", True),
+    ]:
+        parts = [f"{t.rstrip('.')}." for t in text.split(". ")]
+        sents = [
+            _sent(f"d{i}", t, to="parent" if i == 0 else "d0", rel=Relation.OPENS)
+            for i, t in enumerate(parts)
+        ]
+        section = _sec("sec1", "Summary", [_para("p1", sents)], to="parent", rel=Relation.OPENS)
+        drift_report = run_deterministic_checks(_project([section], glossary=glossary))
+        assert any(f.code == "S15" for f in drift_report.findings) is drifts, text
 
     # S17 prefilter on undefined glossary term
     p_undef = _para(
@@ -807,12 +822,12 @@ def test_external_adapters_mocked_subprocess_mapping() -> None:
     }
 
 
-# --- Eval suite verification: 0 FP on all 13 clean cases + deterministic seed recall ---
+# --- Eval suite verification: 0 FP on all 14 clean cases + deterministic seed recall ---
 
 
 def test_eval_suite_zero_false_positives_on_clean_and_hits_deterministic_seeds() -> None:
     fault_cases, clean_cases = load_eval_cases()
-    assert len(clean_cases) == 13
+    assert len(clean_cases) == 14
 
     for rc in clean_cases:
         assert rc.project is not None

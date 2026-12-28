@@ -280,7 +280,7 @@ def judge_prepare(
         Path, typer.Argument(help="Project directory, doc.yaml, or section YAML.")
     ] = Path("."),
     passes: Annotated[
-        str | None, typer.Option("--passes", help="Comma-separated passes (default: J1-J7).")
+        str | None, typer.Option("--passes", help="Comma-separated passes (default: J1-J11).")
     ] = None,
     model: Annotated[
         str, typer.Option("--model", help="Cache namespace label for the judge subagent.")

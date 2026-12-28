@@ -26,7 +26,7 @@ from sowhat.schemas.loader import load_schema
 from sowhat.status import inspect_status, record_verification, reset_stale_statuses
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
+EXAMPLE_DIR = REPO_ROOT / "tests" / "fixtures" / "peptacular"
 
 
 # ---------------------------------------------------------------------------
@@ -428,7 +428,7 @@ def test_status_inspect_verify_and_reset_preserves_comments(tmp_path: Path) -> N
     assert reset_ids == ["field-measures", "need-calcs"]
 
     after_reset_raw = sec_path.read_text(encoding="utf-8")
-    assert "# Worked example from SPEC.md Section 4.5" in after_reset_raw
+    assert "# This comment must survive a YAML round trip" in after_reset_raw
     assert "# Reviewer note: keep this opening concise" in after_reset_raw
 
     after_reset_sec = load_section(sec_path)

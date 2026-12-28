@@ -1,0 +1,20 @@
+- id: lk-edit
+  statement: latticekit reads crystal structures, builds supercells, and substitutes atoms.
+  source: invented package for this example
+  verified_by: human
+- id: lk-properties
+  statement: latticekit computes density, cell volume, and space group for a structure.
+  source: invented package for this example
+  verified_by: human
+- id: lk-diffraction
+  statement: latticekit predicts powder diffraction peak positions and intensities.
+  source: invented package for this example
+  verified_by: human
+- id: lk-cif
+  statement: latticekit stores structures in CIF and interprets CIF symmetry records.
+  source: invented package for this example
+  verified_by: human
+- id: cif-standard
+  statement: CIF is the standard file format of the International Union of Crystallography and records symmetry and atom positions.
+  source: domain knowledge
+  verified_by: human

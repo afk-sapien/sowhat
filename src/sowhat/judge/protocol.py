@@ -14,6 +14,7 @@ from sowhat.faults import CATALOG
 from sowhat.judge.cache import JudgeCache, compute_cache_key
 from sowhat.judge.prompts.templates import (
     PROMPT_VERSION,
+    PromptSpec,
     build_j1_blind_reconstruction_prompt,
     build_j2_deletion_prompt,
     build_j3_novelty_prompt,
@@ -22,12 +23,16 @@ from sowhat.judge.prompts.templates import (
     build_j5_close_reading_prompt,
     build_j6_rollup_prompt,
     build_j7_role_and_shape_prompt,
+    build_j8_grouping_prompt,
+    build_j9_reader_prompt,
+    build_j10_register_prompt,
+    build_j11_emphasis_prompt,
 )
 from sowhat.model import NodeStatus, Paragraph, ParagraphKind, Project, Section, Sentence
 from sowhat.report import Finding, Report
 from sowhat.schemas.loader import DocumentSchema, SectionSchema, load_schema
 
-ALL_PASSES: tuple[str, ...] = ("J1", "J2", "J3", "J4", "J5", "J6", "J7")
+ALL_PASSES: tuple[str, ...] = tuple(f"J{i}" for i in range(1, 12))
 SKELETON_PASSES: frozenset[str] = frozenset({"J3", "J4", "J6"})
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -147,6 +152,15 @@ class JudgeTask(BaseModel):
         }
 
 
+class ReaderTestItem(BaseModel):
+    """J9's answer for one sentence: would the audience notice its deletion?"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    node: str
+    would_notice: bool
+
+
 class JudgeVerdict(BaseModel):
     """Structured verdict produced by evaluating a JudgeTask."""
 
@@ -158,6 +172,7 @@ class JudgeVerdict(BaseModel):
     findings: list[JudgeFindingItem] = Field(default_factory=list)
     reconstructed_claim: str | None = None
     inferred_relation: str | None = None
+    reader_test: list[ReaderTestItem] = Field(default_factory=list)
     raw_response: str | None = None
 
     @classmethod
@@ -200,6 +215,15 @@ class JudgeVerdict(BaseModel):
                     )
                 )
 
+        reader_raw = data.get("reader_test")
+        reader_test = [
+            ReaderTestItem(node=entry["node"], would_notice=entry["would_notice"])
+            for entry in (reader_raw if isinstance(reader_raw, list) else [])
+            if isinstance(entry, dict)
+            and isinstance(entry.get("node"), str)
+            and isinstance(entry.get("would_notice"), bool)
+        ]
+
         reconstructed = data.get("reconstructed_claim")
         inferred = data.get("inferred_relation")
         return cls(
@@ -211,6 +235,7 @@ class JudgeVerdict(BaseModel):
             if isinstance(reconstructed, str)
             else None,
             inferred_relation=str(inferred).strip().lower() if isinstance(inferred, str) else None,
+            reader_test=reader_test,
             raw_response=raw_response,
         )
 
@@ -299,6 +324,19 @@ def _is_paragraph_planned(para: Paragraph, sec: Section) -> bool:
             return all(_is_sentence_planned(s, para, sec) for s in para.sentences)
         return para.text is None or not para.text.strip()
     return para.content is None or not para.content.strip()
+
+
+def _drafted_sentences(para: Paragraph, sec: Section) -> list[dict[str, Any]]:
+    """Return the prose of a paragraph as numbered entries, without any declared metadata."""
+    if para.kind != ParagraphKind.PROSE or _is_paragraph_planned(para, sec):
+        return []
+    if not para.sentences:
+        return [{"id": para.id, "sentence": 1, "text": para.text}]
+    return [
+        {"id": s.id, "sentence": i, "text": s.text}
+        for i, s in enumerate(para.sentences, start=1)
+        if not _is_sentence_planned(s, para, sec)
+    ]
 
 
 def _is_section_planned(sec: Section) -> bool:
@@ -476,6 +514,21 @@ def compare_j1_blind(task: JudgeTask, verdict: JudgeVerdict) -> list[Finding]:
 # ---------------------------------------------------------------------------
 # Prepare judge tasks
 # ---------------------------------------------------------------------------
+
+
+def _prose_task(pass_name: str, node_id: str, spec: PromptSpec, model: str) -> JudgeTask:
+    """Wrap a prose-only prompt. The whole user prompt is the input, so it is the cache payload."""
+    return JudgeTask(
+        task_id=f"{pass_name}:{node_id}",
+        pass_name=pass_name,
+        node_id=node_id,
+        cache_key=compute_cache_key(
+            pass_name, PROMPT_VERSION, model, {"user_prompt": spec.user_prompt}
+        ),
+        system_prompt=spec.system_prompt,
+        user_prompt=spec.user_prompt,
+        expected_json_schema=spec.expected_json_schema,
+    )
 
 
 def prepare_judge_tasks(
@@ -978,6 +1031,31 @@ def prepare_judge_tasks(
                     )
                 )
 
+            # J8-J10 (grouping, reader test, register) — prose-only, no declared claims shown
+            prose = _drafted_sentences(para, sec)
+            if prose:
+                audience = project.document.audience
+                specs: list[tuple[str, PromptSpec]] = []
+                if "J8" in selected_passes:
+                    facts = _select_relevant_facts(para, project.facts)
+                    specs.append(
+                        (
+                            "J8",
+                            build_j8_grouping_prompt(
+                                audience=audience, sentences=prose, facts=facts
+                            ),
+                        )
+                    )
+                if "J9" in selected_passes:
+                    specs.append(("J9", build_j9_reader_prompt(audience=audience, sentences=prose)))
+                if "J10" in selected_passes and project.document.exemplar:
+                    exemplar = project.document.exemplar
+                    specs.append(
+                        ("J10", build_j10_register_prompt(exemplar=exemplar, sentences=prose))
+                    )
+                for pass_name, spec in specs:
+                    _register_task(_prose_task(pass_name, para.id, spec, model))
+
         # J6 (section rollup: X05, X06, X10) — works in skeleton mode
         if "J6" in selected_passes and (sec.paragraphs or sec.sections):
             child_claims = [
@@ -1141,6 +1219,25 @@ def prepare_judge_tasks(
             )
         )
 
+    # J11 (does the opening paragraph present the main subject of the takeaway?)
+    if "J11" in selected_passes:
+        openings = (
+            (para, prose)
+            for sec in all_sections
+            for para in sec.paragraphs
+            if (prose := _drafted_sentences(para, sec))
+        )
+        opening = next(openings, None)
+        if opening is not None:
+            para, prose = opening
+            spec = build_j11_emphasis_prompt(
+                paragraph_id=para.id,
+                takeaway=project.document.takeaway,
+                audience=project.document.audience,
+                sentences=prose,
+            )
+            _register_task(_prose_task("J11", para.id, spec, model))
+
     return JudgeTaskBundle(
         prompt_version=PROMPT_VERSION,
         model=model,
@@ -1291,12 +1388,21 @@ def apply_judge_verdicts(
                 ordered_vote_keys.append(vkey)
             vote_counts[vkey] += 1
 
+    # J2 judges deletion against the declared claim, which can be narrower than the paragraph's job.
+    # Drop its S01 when most J9 runs say the audience would notice the sentence is gone.
+    reader_votes: dict[str, int] = defaultdict(int)
+    for verdict in combined_verdicts:
+        for item in verdict.reader_test:
+            reader_votes[item.node] += 1 if item.would_notice else -1
+
     final_findings: list[Finding] = []
     seen_final: set[tuple[str, str]] = set()
     for vkey in ordered_vote_keys:
         if vote_counts[vkey] < agree_min:
             continue
         finding = representative[vkey]
+        if finding.code == "S01" and reader_votes[finding.node] > 0:
+            continue
         dedupe_key = (finding.code, finding.node)
         if dedupe_key in seen_final:
             continue

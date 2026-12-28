@@ -28,7 +28,7 @@ from sowhat.render.markdown import render_markdown
 from sowhat.render.typst import render_typst
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
+EXAMPLE_DIR = REPO_ROOT / "tests" / "fixtures" / "peptacular"
 
 
 # ---------------------------------------------------------------------------

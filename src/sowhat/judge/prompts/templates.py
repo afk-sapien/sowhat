@@ -1,4 +1,4 @@
-"""Versioned system and user prompt templates for judge passes J1-J7 and baseline."""
+"""Versioned system and user prompt templates for judge passes J1-J11 and baseline."""
 
 from __future__ import annotations
 
@@ -609,6 +609,215 @@ def build_j7_role_and_shape_prompt(
 
 
 # ---------------------------------------------------------------------------
+# J8: Grouping (S18) — what the placement of items implies
+# ---------------------------------------------------------------------------
+
+J8_CODES = ["S18"]
+
+
+def _paragraph_pass_spec(
+    *,
+    system_prompt: str,
+    instruction: str,
+    payload: dict[str, Any],
+    codes: list[str],
+    work_key: str,
+    work_props: dict[str, Any],
+) -> PromptSpec:
+    """Build a pass that writes out its reasoning per item before it reports findings."""
+    user_prompt = (
+        f"{instruction}\n"
+        f"{json.dumps(payload, indent=2, ensure_ascii=False)}\n\n"
+        f"Respond with JSON containing keys: {work_key}, findings. Fill in {work_key} first."
+    )
+    schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            work_key: {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": work_props,
+                    "required": list(work_props),
+                },
+            },
+            "findings": _findings_array_schema(codes),
+        },
+        "required": [work_key, "findings"],
+    }
+    return PromptSpec(
+        system_prompt=system_prompt, user_prompt=user_prompt, expected_json_schema=schema
+    )
+
+
+def build_j8_grouping_prompt(
+    *, audience: str, sentences: list[dict[str, Any]], facts: list[Fact]
+) -> PromptSpec:
+    """Build the J8 prompt. It shows no declared claims, only the prose and the facts."""
+    system_prompt = (
+        "You are an independent prose judge performing Pass J8 (Grouping).\n"
+        "A sentence can be true item by item and still mislead, because putting items together says "
+        "they belong together. For each sentence that lists items, or places them under a purpose, "
+        "user, condition, or category, ask: what would a reader wrongly conclude from how these are "
+        "grouped?\n\n"
+        "Check ONLY the following fault:\n"
+        f"{_format_fault_definitions(J8_CODES)}\n\n"
+        "Guidance:\n"
+        "- First write down what the grouping implies about its items (implied). Then name any item "
+        "for which that is false (false_for), or write 'none'.\n"
+        "- Use the facts ledger and ordinary knowledge of the field to decide what is false.\n"
+        "- A typical case: a purpose, user, or condition fits some items, but others are general, so "
+        "the reader takes a general item for a special one.\n"
+        "- Do NOT flag a group whose items all fit the stated purpose or condition, and do NOT flag a "
+        "list only because it is incomplete.\n"
+        "- Set finding.node to the sentence id and sentence to its 1-based index.\n\n"
+        f"{_PRECISION_DISCIPLINE}"
+    )
+    return _paragraph_pass_spec(
+        system_prompt=system_prompt,
+        instruction="Check what the grouping of items implies in this paragraph:",
+        payload={
+            "audience": audience,
+            "sentences": sentences,
+            "facts_ledger": _serialize_facts(facts),
+        },
+        codes=J8_CODES,
+        work_key="groupings",
+        work_props={
+            "node": {"type": "string"},
+            "implied": {"type": "string"},
+            "false_for": {"type": "string"},
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# J9: Reader Test (S19) — deletion judged by the audience, with no declared claim
+# ---------------------------------------------------------------------------
+
+J9_CODES = ["S19"]
+
+
+def build_j9_reader_prompt(*, audience: str, sentences: list[dict[str, Any]]) -> PromptSpec:
+    """Build the J9 prompt. J2 judges deletion against the claim; J9 never sees the claim."""
+    system_prompt = (
+        "You are an independent prose judge performing Pass J9 (Reader Test).\n"
+        "Read the paragraph as a member of the stated audience who has never spoken to its author. "
+        "For each sentence ask: if this were deleted, would I notice that something is missing?\n\n"
+        "Check ONLY the following fault:\n"
+        f"{_format_fault_definitions(J9_CODES)}\n\n"
+        "Guidance:\n"
+        "- Fill in reader_test for every sentence. Judge would_notice from the remaining text alone: "
+        "cover the sentence, read the rest, and ask what question you are left with, such as what "
+        "the subject is or does, who it serves, how to read a result, or where it stops working "
+        "(loss).\n"
+        "- would_notice is false when you would not have that question unless the sentence had "
+        "raised it. Being true, or handy to someone, is not enough.\n"
+        "- Flag S19 only when would_notice is false AND the sentence reads as a reply to someone who "
+        "is not in the text: it reassures, defends, or settles a special case that only the author "
+        "had in mind.\n"
+        "- A limit, assumption, or requirement that changes what the reader does is NOT S19.\n"
+        "- Set finding.node to the sentence id and sentence to its 1-based index.\n\n"
+        f"{_PRECISION_DISCIPLINE}"
+    )
+    return _paragraph_pass_spec(
+        system_prompt=system_prompt,
+        instruction="Apply the reader test to each sentence in this paragraph:",
+        payload={"audience": audience, "sentences": sentences},
+        codes=J9_CODES,
+        work_key="reader_test",
+        work_props={
+            "node": {"type": "string"},
+            "loss": {"type": "string"},
+            "would_notice": {"type": "boolean"},
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# J10: Register (S20) — runs only when the document names an exemplar
+# ---------------------------------------------------------------------------
+
+J10_CODES = ["S20"]
+
+
+def build_j10_register_prompt(*, exemplar: str, sentences: list[dict[str, Any]]) -> PromptSpec:
+    """Build the J10 prompt comparing the register of each sentence with the exemplar."""
+    system_prompt = (
+        "You are an independent prose judge performing Pass J10 (Register).\n"
+        "The author has approved the exemplar paragraph as the voice this document should have. "
+        "Compare each sentence with it. Ignore subject matter, length, and vocabulary that belongs "
+        "to a field.\n\n"
+        "Check ONLY the following fault:\n"
+        f"{_format_fault_definitions(J10_CODES)}\n\n"
+        "Guidance:\n"
+        "- For each sentence, first describe its register against the exemplar in a few words "
+        "(comparison).\n"
+        "- Flag a sentence that an editor would have to rewrite for tone before it could stand in "
+        "the exemplar's document. Look at how exact its verbs are, whether it talks to or sells to "
+        "the reader, and whether it offers a saying or image in place of a checkable statement.\n"
+        "- Do NOT flag a sentence for being short, simple, or different from the exemplar when its "
+        "verbs name what is done. A verb that names no action fails if the exemplar would name it.\n"
+        "- Set finding.node to the sentence id and sentence to its 1-based index.\n\n"
+        f"{_PRECISION_DISCIPLINE}"
+    )
+    return _paragraph_pass_spec(
+        system_prompt=system_prompt,
+        instruction="Compare the register of each sentence with the exemplar:",
+        payload={"exemplar": exemplar, "sentences": sentences},
+        codes=J10_CODES,
+        work_key="comparisons",
+        work_props={"node": {"type": "string"}, "comparison": {"type": "string"}},
+    )
+
+
+# ---------------------------------------------------------------------------
+# J11: Emphasis (D05) — does the opening present the main subject of the takeaway?
+# ---------------------------------------------------------------------------
+
+J11_CODES = ["D05"]
+
+
+def build_j11_emphasis_prompt(
+    *, paragraph_id: str, takeaway: str, audience: str, sentences: list[dict[str, Any]]
+) -> PromptSpec:
+    """Build the J11 prompt comparing the opening paragraph with the document takeaway."""
+    system_prompt = (
+        "You are an independent structural judge performing Pass J11 (Emphasis).\n"
+        "Read only the opening paragraph and decide what a reader would say the document is about. "
+        "Then compare that with the main subject of the takeaway.\n\n"
+        "Check ONLY the following fault:\n"
+        f"{_format_fault_definitions(J11_CODES)}\n\n"
+        "Guidance:\n"
+        "- In subjects, give one entry: opening_subject (from the opening alone), main_subject (from "
+        "the takeaway alone), and relation ('same', 'background', or 'narrower').\n"
+        "- 'background' means the opening states the situation or problem that the main subject as a "
+        "whole exists to address. This is a normal opening and is NOT a fault.\n"
+        "- 'narrower' means the opening is built around one use, user, or part of the main subject, "
+        "so the rest reads as an extra. Flag D05 only then.\n"
+        "- Set finding.node to paragraph_id and sentence to 1.\n\n"
+        f"{_PRECISION_DISCIPLINE}"
+    )
+    return _paragraph_pass_spec(
+        system_prompt=system_prompt,
+        instruction="Compare the subject of the opening with the takeaway:",
+        payload={
+            "paragraph_id": paragraph_id,
+            "takeaway": takeaway,
+            "audience": audience,
+            "opening": sentences,
+        },
+        codes=J11_CODES,
+        work_key="subjects",
+        work_props={
+            "opening_subject": {"type": "string"},
+            "main_subject": {"type": "string"},
+            "relation": {"type": "string", "enum": ["same", "background", "narrower"]},
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
 # Single-Prompt Baseline (honest M2 gate comparison)
 # ---------------------------------------------------------------------------
 
@@ -638,13 +847,13 @@ def build_baseline_prompt(
         "You are given the full prose text (with numbered sentences), a facts ledger, a terminology "
         "glossary, and the complete fault catalog below.\n\n"
         "Review methodically across all dimensions:\n"
-        "1. Sentence-level faults (S01-S17): redundancy, claim-vs-text mismatch, multi-claim, "
+        "1. Sentence-level faults (S01-S20): redundancy, claim-vs-text mismatch, multi-claim, "
         "vagueness, wrong subject, buried point, hedge-patch, dangling reference, category error, "
         "list overload, trailing/reductive definition, hidden actor, term drift, double/undefined term.\n"
         "2. Discourse link & coherence faults (L02-L11): lexical-only transitions, relation mismatch, "
         "answer-before-raise, false connectives ('so'/'then'/'thus'/'therefore'), missing contrast/result "
         "signals, unused setups, weak chains.\n"
-        "3. Paragraph, section, and document faults (P01-P11, X01-X10, D01-D04): missing/unsupported "
+        "3. Paragraph, section, and document faults (P01-P11, X01-X10, D01-D05): missing/unsupported "
         "claims, mode-switch to feature catalog, weak endings, duplicate claims, contradictions, "
         "feature tours, wrong detail level.\n"
         "4. Factual accuracy faults (F01-F07): contradictions with the facts ledger, unsupported "

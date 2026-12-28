@@ -15,13 +15,13 @@ from sowhat.faults import (
 
 def test_catalog_completeness() -> None:
     faults = all_faults()
-    assert len(faults) == 70
-    assert len(CATALOG) == 70
-    assert len(faults_by_level(FaultLevel.SENTENCE)) == 17
+    assert len(faults) == 74
+    assert len(CATALOG) == 74
+    assert len(faults_by_level(FaultLevel.SENTENCE)) == 20
     assert len(faults_by_level(FaultLevel.LINK)) == 11
     assert len(faults_by_level(FaultLevel.PARAGRAPH)) == 11
     assert len(faults_by_level(FaultLevel.SECTION)) == 10
-    assert len(faults_by_level(FaultLevel.DOCUMENT)) == 4
+    assert len(faults_by_level(FaultLevel.DOCUMENT)) == 5
     assert len(faults_by_level(FaultLevel.FACT)) == 7
     assert len(faults_by_level(FaultLevel.STYLE)) == 10
 

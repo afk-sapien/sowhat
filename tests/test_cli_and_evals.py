@@ -14,7 +14,7 @@ from sowhat.load import load_project
 from sowhat.render.markdown import render_markdown
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
+EXAMPLE_DIR = REPO_ROOT / "tests" / "fixtures" / "peptacular"
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -260,14 +260,14 @@ def test_baseline_runner_scores_a_correct_one_based_answer_as_a_hit() -> None:
     with patch("evals.run.create_client", return_value=MockJudgeClient(perfect_reviewer)):
         summary = evaluate("baseline", runner_fn=make_baseline_runner(provider="claude"))
 
-    assert summary.exact_hits == summary.total_expected == 25
+    assert summary.exact_hits == summary.total_expected == 33
     assert summary.clean_false_findings == 0
 
 
 def test_eval_suite_inventory_and_deterministic_runner() -> None:
     fault_cases, clean_cases = load_eval_cases()
-    assert len(fault_cases) == 13
-    assert len(clean_cases) == 13
+    assert len(fault_cases) == 20
+    assert len(clean_cases) == 14
 
     for rc in clean_cases:
         assert rc.case.document is not None
@@ -283,7 +283,7 @@ def test_eval_suite_inventory_and_deterministic_runner() -> None:
                         )
 
     det_summary = evaluate("deterministic")
-    assert det_summary.fault_case_count == 13
-    assert det_summary.clean_case_count == 13
+    assert det_summary.fault_case_count == 20
+    assert det_summary.clean_case_count == 14
     assert det_summary.clean_false_findings == 0
     assert det_summary.exact_hits >= 9

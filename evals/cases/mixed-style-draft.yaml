@@ -1,0 +1,103 @@
+id: mixed-style-draft
+kind: fault
+mode: structured
+note: >-
+  A full draft that reads well sentence by sentence and has two style faults.
+inline_facts:
+  - id: lk-edit
+    statement: latticekit reads crystal structures, builds supercells, and substitutes atoms.
+    source: invented package for this example
+    verified_by: human
+  - id: lk-properties
+    statement: latticekit computes density, cell volume, and space group for a structure.
+    source: invented package for this example
+    verified_by: human
+  - id: lk-diffraction
+    statement: latticekit predicts powder diffraction peak positions and intensities.
+    source: invented package for this example
+    verified_by: human
+  - id: lk-cif
+    statement: latticekit stores structures in CIF and interprets CIF symmetry records.
+    source: invented package for this example
+    verified_by: human
+  - id: cif-standard
+    statement: CIF is the standard file format of the International Union of Crystallography and records symmetry and atom positions.
+    source: domain knowledge
+    verified_by: human
+inline_glossary:
+  - term: CIF
+    definition: The Crystallographic Information File, a standard format for crystal structures.
+    aliases_allowed: [Crystallographic Information File]
+text: >-
+  latticekit provides Python tools to read, edit, and analyze crystal structures.
+  Users can build supercells and substitute atoms.
+  Powder diffraction users can also obtain the density, the cell volume, and the expected peak positions.
+  Structures are stored in the Crystallographic Information File (CIF) format, which the International Union of Crystallography maintains [@hall-1991].
+  Files that list no partial occupancies are not a problem.
+  The workflow in \autoref{fig:workflow} loads a structure, replaces one element, and compares the density before and after.
+document:
+  id: case-mixed-style-draft
+  audience: Materials scientists and crystallographers who use Python.
+  takeaway: latticekit is a Python package for reading, editing, and analyzing crystal structures.
+  exemplar: >-
+    The soilflux package estimates gas exchange between soil and the atmosphere from chamber
+    measurements. Linear and nonlinear flux models are available, and measurements that fail quality
+    screening are excluded before fitting. Fluxes are reported in SI units, and each estimate is
+    accompanied by its confidence interval.
+  sections:
+    - id: summary
+      heading: Summary
+      claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+      link: {to: parent, rel: opens, why: "It is the only section in this case."}
+      paragraphs:
+        - id: p1
+          claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+          link: {to: parent, rel: opens, why: "It carries the section from its subject to its last point."}
+          sentences:
+            - id: what-it-is
+              text: >-
+                latticekit provides Python tools to read, edit, and analyze crystal structures.
+              claim: "latticekit is a Python package for reading, editing, and analyzing crystal structures."
+              adds: "Names the software and its main subject."
+              link: {to: parent, rel: opens, why: "A reader needs the subject before any detail about it."}
+              facts: [lk-edit, lk-properties]
+            - id: operations
+              text: >-
+                Users can build supercells and substitute atoms.
+              claim: "latticekit edits structures."
+              adds: "The operations behind the words edit and analyze."
+              link: {to: what-it-is, rel: elaborates, why: "The opening names three kinds of work. This says what they consist of."}
+              facts: [lk-edit]
+            - id: diffraction
+              text: >-
+                Powder diffraction users can also obtain the density, the cell volume, and the expected peak positions.
+              claim: "latticekit computes properties and diffraction peaks."
+              adds: "The calculations."
+              link: {to: operations, rel: continues, why: "Diffraction is a use beyond the general operations."}
+              facts: [lk-properties, lk-diffraction]
+            - id: storage-format
+              text: >-
+                Structures are stored in the Crystallographic Information File (CIF) format, which the International Union of Crystallography maintains [@hall-1991].
+              claim: "latticekit stores structures in the standard CIF format."
+              adds: "Names the format and who maintains it."
+              link: {to: what-it-is, rel: supports, why: "A documented standard is what lets one package read, edit, and analyze the same structure."}
+              facts: [lk-cif, cif-standard]
+              cites: [hall-1991]
+              defines: [CIF]
+            - id: no-occupancy
+              text: >-
+                Files that list no partial occupancies are not a problem.
+              claim: "Structures without partial occupancies are supported."
+              adds: "Covers fully occupied structures."
+              link: {to: storage-format, rel: elaborates, why: "It extends the statement about stored structures to a further kind."}
+              facts: [lk-cif]
+            - id: example-workflow
+              text: >-
+                The workflow in \autoref{fig:workflow} loads a structure, replaces one element, and compares the density before and after.
+              claim: "One workflow edits a structure and compares a property before and after."
+              adds: "A concrete case that joins editing and analysis."
+              link: {to: operations, rel: exemplifies, why: "It applies one edit and one property calculation from the list to a single structure."}
+              facts: [lk-edit, lk-properties]
+expect:
+  - {code: S18, sentence: 2, node: diffraction}
+  - {code: S19, accept: [S01], sentence: 4, node: no-occupancy}

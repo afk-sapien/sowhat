@@ -14,6 +14,7 @@ import pytest
 from sowhat.facts import Fact, GlossaryEntry, Verifier, Waiver
 from sowhat.faults import Severity
 from sowhat.judge import (
+    ALL_PASSES,
     ClaudeCLIClient,
     CodexCLIClient,
     GeminiCLIClient,
@@ -351,10 +352,46 @@ def test_skeleton_mode_runs_only_claim_level_passes() -> None:
     assert "J5" not in passes_generated
     assert "J7" not in passes_generated
 
-    # Drafted project generates all 7 passes
+    # A drafted project generates every pass. J10 also needs an exemplar to compare with.
     drafted_project = _sample_project(status=NodeStatus.DRAFTED)
     full_bundle = prepare_judge_tasks(drafted_project)
-    assert {t.pass_name for t in full_bundle.tasks} == {"J1", "J2", "J3", "J4", "J5", "J6", "J7"}
+    assert {t.pass_name for t in full_bundle.tasks} == set(ALL_PASSES) - {"J10"}
+    drafted_project.document.exemplar = "The package imports tabular data."
+    full_bundle = prepare_judge_tasks(drafted_project)
+    assert {t.pass_name for t in full_bundle.tasks} == set(ALL_PASSES)
+
+
+def test_style_passes_never_see_declared_claims() -> None:
+    project = _sample_project(status=NodeStatus.DRAFTED)
+    project.document.exemplar = "The package imports tabular data."
+    tasks = prepare_judge_tasks(project, passes=["J8", "J9", "J10", "J11"]).tasks
+    paragraphs = [p for s in project.document.sections for p in s.paragraphs]
+    claims = [n.claim for p in paragraphs for n in (p, *p.sentences)]
+    whys = [s.link.why for p in paragraphs for s in p.sentences]
+    assert len([t for t in tasks if t.pass_name == "J11"]) == 1
+    for task in tasks:
+        assert not any(hidden in task.user_prompt for hidden in [*claims, *whys]), task.task_id
+        assert (project.document.exemplar in task.user_prompt) == (task.pass_name == "J10")
+        assert (project.document.takeaway in task.user_prompt) == (task.pass_name == "J11")
+
+
+@pytest.mark.parametrize(("would_notice", "kept"), [(True, False), (False, True)])
+def test_reader_test_overrules_the_claim_based_deletion_test(
+    would_notice: bool, kept: bool
+) -> None:
+    project = _sample_project(status=NodeStatus.DRAFTED)
+    sentence = project.document.sections[0].paragraphs[0].sentences[-1].id
+    bundle = prepare_judge_tasks(project, passes=["J2", "J9"])
+    replies: dict[str, dict[str, Any]] = {
+        f"J2:{sentence}": {"findings": [{"code": "S01", "message": "Not needed.", "evidence": []}]},
+        "J9": {"reader_test": [{"node": sentence, "loss": "-", "would_notice": would_notice}]},
+    }
+    verdicts = [
+        JudgeVerdict.from_raw_dict(t, replies.get(t.task_id) or replies.get(t.pass_name) or {})
+        for t in bundle.tasks
+    ]
+    codes = {f.code for f in apply_judge_verdicts(project, bundle, verdicts).findings}
+    assert ("S01" in codes) is kept
 
 
 # ---------------------------------------------------------------------------

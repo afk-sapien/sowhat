@@ -24,7 +24,7 @@ from sowhat.model import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
+EXAMPLE_DIR = REPO_ROOT / "tests" / "fixtures" / "peptacular"
 
 
 def test_load_worked_example_project() -> None:
@@ -41,6 +41,13 @@ def test_load_worked_example_project() -> None:
     assert len(project.glossary) == 3
 
 
+def test_public_example_loads_with_its_exemplar() -> None:
+    project = load_project(REPO_ROOT / "examples" / "latticekit")
+    assert project.document.exemplar is not None
+    assert project.document.exemplar.startswith("The soilflux package")
+    assert len(project.document.sections[0].paragraphs[0].sentences) == 5
+
+
 def test_section_roundtrip_preserves_comments_and_data(tmp_path: Path) -> None:
     src = EXAMPLE_DIR / "summary.yaml"
     section, rt = load_section_rt(src)
@@ -53,7 +60,7 @@ def test_section_roundtrip_preserves_comments_and_data(tmp_path: Path) -> None:
     save_section(section, out_path, existing_rt=rt)
 
     raw_text = out_path.read_text(encoding="utf-8")
-    assert "# Worked example from SPEC.md Section 4.5" in raw_text
+    assert "# This comment must survive a YAML round trip" in raw_text
     assert "text: >-" in raw_text
 
     reloaded = load_section(out_path)

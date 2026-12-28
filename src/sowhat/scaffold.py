@@ -178,6 +178,8 @@ def _doc_manifest_to_rt(manifest: DocumentManifest) -> CommentedMap:
         cm["budget"] = _flow_map(manifest.budget.model_dump(mode="json", exclude_none=True))
     if manifest.bibliography is not None:
         cm["bibliography"] = manifest.bibliography
+    if manifest.exemplar is not None:
+        cm["exemplar"] = manifest.exemplar
     if manifest.frontmatter is not None:
         cm["frontmatter"] = manifest.frontmatter
     cm["sections"] = list(manifest.sections)

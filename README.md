@@ -12,51 +12,46 @@ Each sentence declares what it claims, what it adds, and how it links to an earl
 # summary.yaml
 id: summary
 heading: Summary
-claim: peptacular performs the sequence calculations that proteomics needs on one shared ProForma 2.1 model.
-link: {to: parent, rel: opens, why: "States what the software is before arguing for it."}
+claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+link: {to: parent, rel: opens, why: "States what the software is before any section argues for it."}
 budget: {max_words: 120}
 paragraphs:
   - id: summary-p1
     role: overview
-    claim: Proteomics needs calculations on sequences, and peptacular performs them on one shared representation.
-    link: {to: parent, rel: opens, why: "Single overview paragraph."}
+    claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+    link: {to: parent, rel: opens, why: "It carries the whole summary, from the subject to one example."}
     sentences:
-      - id: field-measures
-        text: >-
-          Mass spectrometry-based proteomics identifies peptides and proteins
-          from the mass-to-charge ratios (m/z) of their ions and fragments.
-        claim: The field identifies peptides and proteins from m/z values of ions and fragments.
-        adds: Names the field and what instruments measure.
-        link: {to: parent, rel: opens, why: "Non-specialists need what is measured before hearing what software does."}
-        facts: [ms-measures-mz]
-        defines: [m/z]
-      - id: need-calcs
-        text: >-
-          Relating those values to an amino acid sequence requires calculations
-          that account for chemical modifications, charge states, and isotope
-          composition [@angel-2012].
-        claim: Connecting m/z values to a sequence requires calculations depending on three properties.
-        adds: States the calculation need and its three inputs.
-        link: {to: field-measures, rel: raises, why: "Measured m/z values are useless until related to sequences."}
-        cites: [angel-2012]
       - id: what-it-is
         text: >-
-          peptacular is a Python library that performs these calculations,
-          returning the mass, m/z, isotope envelope, and fragment ions of a sequence.
-        claim: peptacular performs the calculations that need-calcs requires.
-        adds: Names the software and what its calculations return.
-        link: {to: need-calcs, rel: answers, why: "Names the software meeting the need raised above."}
-        facts: [pt-mass, pt-fragment, pt-isotope]
+          latticekit provides Python tools to read, edit, and analyze crystal structures.
+        claim: "latticekit is a Python package for reading, editing, and analyzing crystal structures."
+        adds: "Names the software and its main subject."
+        link: {to: parent, rel: opens, why: "A reader needs the subject before any detail about it."}
+        facts: [lk-edit, lk-properties]
+      - id: operations
+        text: >-
+          Users can build supercells, substitute atoms, and compute properties that follow from the structure, such as density, cell volume, and space group.
+        claim: "latticekit edits structures and computes properties of them."
+        adds: "The operations behind the words edit and analyze."
+        link: {to: what-it-is, rel: elaborates, why: "The opening names three kinds of work. This says what they consist of."}
+        facts: [lk-edit, lk-properties]
+      - id: diffraction
+        text: >-
+          A separate module predicts the peak positions and intensities of powder diffraction patterns.
+        claim: "latticekit predicts powder diffraction patterns."
+        adds: "The one specialized use, kept to one sentence."
+        link: {to: operations, rel: continues, why: "Diffraction is a use beyond the general operations."}
+        facts: [lk-diffraction]
 ```
 
-Review the argument without reading a single line of prose (`sowhat outline`):
+Review the argument without reading a single line of prose (`sowhat outline`, shortened here):
 
 ```text
 ## Summary (summary)
   * summary-p1 [role=overview]
-    - field-measures  [opens -> parent]      The field identifies peptides and proteins from m/z values.
-    - need-calcs      [raises -> field-measures]  Connecting m/z values to a sequence requires 3 inputs.
-    - what-it-is      [answers -> need-calcs]     peptacular performs the calculations need-calcs requires.
+    - what-it-is   [opens -> parent]          latticekit is a Python package for reading, editing, and analyzing crystal structures.
+    - operations   [elaborates -> what-it-is] latticekit edits structures and computes properties of them.
+    - diffraction  [continues -> operations]  latticekit predicts powder diffraction patterns.
 ```
 
 When a draft drifts, `sowhat check` + blind judges pinpoint exact fault codes and nodes (not vague advice):
@@ -68,11 +63,26 @@ WARN  P05 [p1] (deterministic:graph): Paragraph switches from argument to a trai
 WARN  S09 [s3] (judge:J5): Demonstrative 'these fields' has no antecedent in the current or preceding sentence.
 ```
 
-See the full worked example in [examples/peptacular/](examples/peptacular/summary.yaml).
+See the full worked example in [examples/latticekit/](examples/latticekit/summary.yaml). latticekit is an invented package.
+
+### Style checks
+
+Four judge passes look for faults that survive when every sentence is true and has a claim:
+
+| Fault | Question the judge answers |
+|---|---|
+| `S18` misleading-grouping | What would a reader wrongly conclude from how these items are grouped? |
+| `S19` answers-the-critic | Would the stated audience notice if this sentence were deleted? The judge never sees the claim. |
+| `S20` wrong-register | Does this sentence sound like the exemplar? Runs only when `doc.yaml` sets `exemplar:`. |
+| `D05` wrong-emphasis | Does the opening present the main subject of the takeaway, or only one use of it? |
+
+They were built on a few examples, and subtle cases still get through. See [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Benchmark Results
 
 **`sowhat` has not been shown to beat a single strong prompt.** On text it was never tuned on, one prompt found as many faults with far fewer model calls.
+
+These numbers were measured before the style checks (`S18`, `S19`, `S20`, `D05`) and the changes to `S01` and `S15` were added. They have not been measured again.
 
 The held-out set is 20 paragraphs from published JOSS papers, each in its original form and with two seeded faults (40 faults). Both systems used the same model, Claude Opus 5.6. Each cell gives run 1 / run 2.
 
@@ -89,7 +99,7 @@ What is not known:
 - Nobody has labelled the findings on the original text. Real prose has real faults, so they are not confirmed false alarms.
 - Every case is one paragraph, so the cross-section checks were not tested.
 
-Earlier figures from the 26-case suite came from cases used during development, so they do not show how `sowhat` does on new text. Both sets are described in [evals/RESULTS.md](evals/RESULTS.md).
+Figures from the development suite came from cases used during development, so they do not show how `sowhat` does on new text. Both sets are described in [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Quick start
 

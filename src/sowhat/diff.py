@@ -103,6 +103,7 @@ def _document_snapshot(doc: Document) -> dict[str, Any]:
         "takeaway": doc.takeaway,
         "budget": _serialize_budget(doc.budget),
         "bibliography": doc.bibliography,
+        "exemplar": doc.exemplar,
     }
 
 

@@ -1,0 +1,49 @@
+# latticekit is an invented package. This section shows the shape of a finished summary.
+id: summary
+heading: Summary
+claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+link: {to: parent, rel: opens, why: "States what the software is before any section argues for it."}
+budget: {max_words: 120}
+paragraphs:
+  - id: summary-p1
+    role: overview
+    claim: latticekit reads, edits, and analyzes crystal structures stored in a standard format.
+    link: {to: parent, rel: opens, why: "It carries the whole summary, from the subject to one example."}
+    sentences:
+      - id: what-it-is
+        text: >-
+          latticekit provides Python tools to read, edit, and analyze crystal structures.
+        claim: "latticekit is a Python package for reading, editing, and analyzing crystal structures."
+        adds: "Names the software and its main subject."
+        link: {to: parent, rel: opens, why: "A reader needs the subject before any detail about it."}
+        facts: [lk-edit, lk-properties]
+      - id: operations
+        text: >-
+          Users can build supercells, substitute atoms, and compute properties that follow from the structure, such as density, cell volume, and space group.
+        claim: "latticekit edits structures and computes properties of them."
+        adds: "The operations behind the words edit and analyze."
+        link: {to: what-it-is, rel: elaborates, why: "The opening names three kinds of work. This says what they consist of."}
+        facts: [lk-edit, lk-properties]
+      - id: diffraction
+        text: >-
+          A separate module predicts the peak positions and intensities of powder diffraction patterns.
+        claim: "latticekit predicts powder diffraction patterns."
+        adds: "The one specialized use, kept to one sentence."
+        link: {to: operations, rel: continues, why: "Diffraction is a use beyond the general operations."}
+        facts: [lk-diffraction]
+      - id: storage-format
+        text: >-
+          Structures are stored in the Crystallographic Information File (CIF) format, which the International Union of Crystallography maintains [@hall-1991].
+        claim: "latticekit stores structures in the standard CIF format."
+        adds: "Names the format and who maintains it."
+        link: {to: what-it-is, rel: supports, why: "A documented standard is what lets one package read, edit, and analyze the same structure."}
+        facts: [lk-cif, cif-standard]
+        cites: [hall-1991]
+        defines: [CIF]
+      - id: example-workflow
+        text: >-
+          The workflow in \autoref{fig:workflow} loads a structure, replaces one element, and compares the density before and after.
+        claim: "One workflow edits a structure and compares a property before and after."
+        adds: "A concrete case that joins editing and analysis."
+        link: {to: operations, rel: exemplifies, why: "It applies one edit and one property calculation from the list to a single structure."}
+        facts: [lk-edit, lk-properties]

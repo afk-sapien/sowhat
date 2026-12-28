@@ -182,6 +182,7 @@ class DocumentManifest(BaseModel):
     takeaway: str = Field(..., min_length=1)
     budget: Budget | None = None
     bibliography: str | None = None
+    exemplar: str | None = Field(default=None, min_length=1)
     frontmatter: dict[str, Any] | None = None
     sections: list[str | Section] = Field(default_factory=list)
 
@@ -198,6 +199,7 @@ class Document(BaseModel):
     takeaway: str = Field(..., min_length=1)
     budget: Budget | None = None
     bibliography: str | None = None
+    exemplar: str | None = Field(default=None, min_length=1)
     frontmatter: dict[str, Any] | None = None
     sections: list[Section] = Field(default_factory=list)
 
