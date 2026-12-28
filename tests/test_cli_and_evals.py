@@ -19,7 +19,7 @@ EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from evals.run import evaluate, load_eval_cases  # noqa: E402
+from evals.run import evaluate, load_eval_cases, make_baseline_runner  # noqa: E402
 
 runner = CliRunner()
 
@@ -234,6 +234,34 @@ def test_check_judge_sends_the_expected_json_schema(tmp_path: Path) -> None:
         assert system_prompt == task.system_prompt
         assert user_prompt.startswith(task.user_prompt)
         assert json.dumps(task.expected_json_schema) in user_prompt
+
+
+def test_baseline_runner_scores_a_correct_one_based_answer_as_a_hit() -> None:
+    fault_cases, clean_cases = load_eval_cases()
+    by_text = {rc.case.text: rc.case for rc in [*fault_cases, *clean_cases]}
+
+    def perfect_reviewer(_system_prompt: str, user_prompt: str) -> dict[str, Any]:
+        payload, _ = json.JSONDecoder().raw_decode(user_prompt, user_prompt.index("{"))
+        case = by_text[payload["prose"]]
+        findings = []
+        for fault in case.expect:
+            number = None
+            if fault.sentence is not None:
+                # Answer with the number the prompt printed next to the faulty sentence.
+                text = case.document.sections[0].paragraphs[0].sentences[fault.sentence].text
+                number = next(
+                    n["sentence"] for n in payload["numbered_sentences"] if text in n["text"]
+                )
+            findings.append(
+                {"code": fault.code, "node": f"s{number}", "sentence": number, "message": "Found."}
+            )
+        return {"findings": findings}
+
+    with patch("evals.run.create_client", return_value=MockJudgeClient(perfect_reviewer)):
+        summary = evaluate("baseline", runner_fn=make_baseline_runner(provider="claude"))
+
+    assert summary.exact_hits == summary.total_expected == 25
+    assert summary.clean_false_findings == 0
 
 
 def test_eval_suite_inventory_and_deterministic_runner() -> None:

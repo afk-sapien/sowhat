@@ -247,13 +247,26 @@ def make_baseline_runner(
         text = resolved.case.text
         if not text and resolved.project is not None:
             text = render_markdown(resolved.project.document).text
-        return run_baseline(
+        report = run_baseline(
             text or "",
             resolved.facts,
             resolved.glossary,
             client,
             audience=resolved.project.document.audience if resolved.project else None,
             takeaway=resolved.project.document.takeaway if resolved.project else None,
+        )
+        # The prompt asks for 1-based sentence numbers and shows no node ids, but the expected
+        # faults use 0-based numbers and real ids. Match on the converted number alone.
+        return Report(
+            findings=[
+                f.model_copy(
+                    update={
+                        "node": "document",
+                        "sentence": None if f.sentence is None else max(0, f.sentence - 1),
+                    }
+                )
+                for f in report.findings
+            ]
         )
 
     return _run
