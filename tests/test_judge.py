@@ -13,6 +13,7 @@ import pytest
 
 from sowhat.facts import Fact, GlossaryEntry, Verifier, Waiver
 from sowhat.faults import Severity
+from sowhat.importer import import_markdown
 from sowhat.judge import (
     ALL_PASSES,
     ClaudeCLIClient,
@@ -373,6 +374,29 @@ def test_style_passes_never_see_declared_claims() -> None:
         assert not any(hidden in task.user_prompt for hidden in [*claims, *whys]), task.task_id
         assert (project.document.exemplar in task.user_prompt) == (task.pass_name == "J10")
         assert (project.document.takeaway in task.user_prompt) == (task.pass_name == "J11")
+
+
+def test_close_reading_sees_the_preceding_paragraph_of_the_same_section() -> None:
+    markdown = "# Need\n\nFiltering and fitting are two steps.\n\nThose steps are slow.\n\n# Use\n\nIt runs."
+    project = Project(document=import_markdown(markdown, audience="Analysts.", takeaway="It runs."))
+    prompts = [t.user_prompt for t in prepare_judge_tasks(project, passes=["J5"]).tasks]
+    assert len(prompts) == 3
+    assert '"preceding_paragraph": ""' in prompts[0]
+    assert '"preceding_paragraph": "Filtering and fitting are two steps."' in prompts[1]
+    assert '"preceding_paragraph": ""' in prompts[2]
+
+
+@pytest.mark.parametrize(("known_from", "labelled"), [("outside", True), ("paragraph", False)])
+def test_grouping_finding_from_outside_knowledge_is_labelled(
+    known_from: str, labelled: bool
+) -> None:
+    task = prepare_judge_tasks(_sample_project(), passes=["J8"]).tasks[0]
+    reply = {
+        "groupings": [{"node": "s1", "known_from": known_from}],
+        "findings": [{"code": "S18", "node": "s1", "message": "Two tools differ."}],
+    }
+    message = JudgeVerdict.from_raw_dict(task, reply).findings[0].message
+    assert message.startswith("Check this fact: ") is labelled
 
 
 @pytest.mark.parametrize(("would_notice", "kept"), [(True, False), (False, True)])

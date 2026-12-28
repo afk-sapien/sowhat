@@ -215,6 +215,16 @@ class JudgeVerdict(BaseModel):
                     )
                 )
 
+        groupings = data.get("groupings")
+        outside = {
+            entry.get("node")
+            for entry in (groupings if isinstance(groupings, list) else [])
+            if isinstance(entry, dict) and entry.get("known_from") == "outside"
+        }
+        for item in items:
+            if item.code == "S18" and item.node in outside:
+                item.message = f"Check this fact: {item.message}"
+
         reader_raw = data.get("reader_test")
         reader_test = [
             ReaderTestItem(node=entry["node"], would_notice=entry["would_notice"])
@@ -337,6 +347,15 @@ def _drafted_sentences(para: Paragraph, sec: Section) -> list[dict[str, Any]]:
         for i, s in enumerate(para.sentences, start=1)
         if not _is_sentence_planned(s, para, sec)
     ]
+
+
+def _preceding_prose(sec: Section, index: int) -> str:
+    """Return the nearest drafted prose paragraph before `index` in the section, or ''."""
+    for para in reversed(sec.paragraphs[:index]):
+        text = " ".join(entry["text"] for entry in _drafted_sentences(para, sec))
+        if text:
+            return text
+    return ""
 
 
 def _is_section_planned(sec: Section) -> bool:
@@ -614,7 +633,8 @@ def prepare_judge_tasks(
             {"id": p.id, "claim": p.claim, "role": p.role} for p in sec.paragraphs
         ]
 
-        for para in sec.paragraphs:
+        for para_idx, para in enumerate(sec.paragraphs):
+            preceding = _preceding_prose(sec, para_idx)
             para_planned = _is_paragraph_planned(para, sec)
 
             # J3 (paragraph novelty -> P07) — runs in both drafted and skeleton modes
@@ -841,6 +861,7 @@ def prepare_judge_tasks(
                             sentences=drafted_entries,
                             glossary=project.glossary,
                             previously_defined_terms=list(defined_terms_so_far),
+                            preceding_paragraph=preceding,
                         )
                         payload_for_key = {
                             "paragraph_id": para.id,
@@ -849,6 +870,7 @@ def prepare_judge_tasks(
                             "sentences": drafted_entries,
                             "glossary": [g.model_dump(mode="json") for g in project.glossary],
                             "previously_defined_terms": list(defined_terms_so_far),
+                            "preceding_paragraph": preceding,
                         }
                         _register_task(
                             JudgeTask(
@@ -965,6 +987,7 @@ def prepare_judge_tasks(
                         sentences=drafted_entries,
                         glossary=project.glossary,
                         previously_defined_terms=list(defined_terms_so_far),
+                        preceding_paragraph=preceding,
                     )
                     payload_for_key = {
                         "paragraph_id": para.id,
@@ -973,6 +996,7 @@ def prepare_judge_tasks(
                         "sentences": drafted_entries,
                         "glossary": [g.model_dump(mode="json") for g in project.glossary],
                         "previously_defined_terms": list(defined_terms_so_far),
+                        "preceding_paragraph": preceding,
                     }
                     _register_task(
                         JudgeTask(

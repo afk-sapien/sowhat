@@ -11,7 +11,7 @@ from sowhat.faults import CATALOG, all_faults
 from sowhat.importer import split_sentences
 
 # Part of the judge cache key. Bump it when what the judge is sent changes.
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 _RELATION_GLOSSARY = """\
 Valid discourse relations between the target sentence and the preceding prose:
@@ -437,6 +437,7 @@ def build_j5_close_reading_prompt(
     sentences: list[dict[str, Any]],
     glossary: list[GlossaryEntry],
     previously_defined_terms: list[str],
+    preceding_paragraph: str = "",
 ) -> PromptSpec:
     """Build paragraph-batched J5 close-reading prompt."""
     system_prompt = (
@@ -450,7 +451,11 @@ def build_j5_close_reading_prompt(
         "- Respect the declared audience when judging S17 (undefined-term): terms assumed familiar "
         "to the audience or already in previously_defined_terms do not need re-definition.\n"
         "- Check S13 (reductive-definition) and S15 (term-drift) strictly against the glossary's "
-        "must_not_reduce_to, aliases_allowed, and not_the_same_as fields.\n\n"
+        "must_not_reduce_to, aliases_allowed, and not_the_same_as fields.\n"
+        "- preceding_paragraph is the prose just before this paragraph in the same section. It is "
+        "context only: report no findings about it. A paragraph may open by pointing back to it "
+        "('those steps', 'that gap'). When the referent is clear there, do NOT flag S09 and do not "
+        "ask the author to repeat the names.\n\n"
         f"{_PRECISION_DISCIPLINE}"
     )
 
@@ -459,6 +464,7 @@ def build_j5_close_reading_prompt(
         "paragraph_claim": paragraph_claim,
         "audience": audience,
         "previously_defined_terms": previously_defined_terms,
+        "preceding_paragraph": preceding_paragraph,
         "sentences": sentences,
         "glossary": _serialize_glossary(glossary),
     }
@@ -687,6 +693,8 @@ def build_j8_grouping_prompt(
             "node": {"type": "string"},
             "implied": {"type": "string"},
             "false_for": {"type": "string"},
+            # Where the judge learned that the grouping is false. Outside knowledge gets a label.
+            "known_from": {"type": "string", "enum": ["paragraph", "facts_ledger", "outside"]},
         },
     )
 

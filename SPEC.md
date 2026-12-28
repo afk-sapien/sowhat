@@ -171,3 +171,5 @@ Agreed adjustments before implementation:
 6. **Style passes:** J8 (grouping, `S18`), J9 (reader test, `S19`), J10 (register, `S20`), and J11 (emphasis, `D05`) see the prose and never the sentence claims. J8 also gets the facts, J10 the exemplar, and J11 the takeaway. J10 runs only when `exemplar` is set.
 7. **Deletion test:** J2 judges a sentence against the declared paragraph claim, which can be narrower than the paragraph's job. `S01` is dropped when J9, which never sees the claim, says the audience would notice the deletion.
 8. **Term drift:** The deterministic `S15` check needs both names in the document. A confusable phrase used on its own can be correct, so J5 judges it.
+9. **Paragraph openers:** J5 also gets the prose paragraph just before the one it reads, within the same section. A paragraph may open by pointing back to it, so that is not `S09`.
+10. **Outside knowledge:** J8 reports where it learned that a grouping is false. When that is neither the prose nor the facts ledger, the code starts the message with `Check this fact:`. Asking the judge to write the label itself made it flag more correct groupings.
