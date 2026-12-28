@@ -1,4 +1,4 @@
-# Worked example from SPEC.md Section 4.5
+# This comment must survive a YAML round trip
 id: summary
 heading: Summary
 claim: peptacular performs the sequence calculations that proteomics needs and represents every sequence in ProForma 2.1.

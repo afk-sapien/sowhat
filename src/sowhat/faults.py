@@ -213,6 +213,36 @@ _CATALOG_ITEMS: tuple[FaultSpec, ...] = (
         family="terminology",
         example="Using 'ProForma' for a general computational audience before defining it.",
     ),
+    FaultSpec(
+        code="S18",
+        name="misleading-grouping",
+        level=FaultLevel.SENTENCE,
+        definition="Each item is true, but the way items are grouped implies something false about one of them.",
+        detect=DetectMode.JUDGE,
+        default_severity=Severity.WARN,
+        family="false-inference",
+        example="'For night flights, the drone needs lights, a permit, and a charged battery' implies that day flights need no charged battery.",
+    ),
+    FaultSpec(
+        code="S19",
+        name="answers-the-critic",
+        level=FaultLevel.SENTENCE,
+        definition="It settles a question or objection that the text never raises and the stated audience would not have.",
+        detect=DetectMode.JUDGE,
+        default_severity=Severity.WARN,
+        family="redundancy",
+        example="'The survey was not meant to criticize earlier surveys' in a methods paragraph that mentions no criticism.",
+    ),
+    FaultSpec(
+        code="S20",
+        name="wrong-register",
+        level=FaultLevel.SENTENCE,
+        definition="Its tone does not match the document's exemplar: conversational, promotional, or a maxim or metaphor where the exemplar states a fact.",
+        detect=DetectMode.JUDGE,
+        default_severity=Severity.WARN,
+        family="register",
+        example="'Grab your data and go' beside an exemplar that says 'The package imports tabular data.'",
+    ),
     # --- Link (L) ---
     FaultSpec(
         code="L01",
@@ -576,6 +606,16 @@ _CATALOG_ITEMS: tuple[FaultSpec, ...] = (
         default_severity=Severity.WARN,
         family="budget",
         example="A JOSS paper of 2,300 words exceeding the 750-1750 word budget.",
+    ),
+    FaultSpec(
+        code="D05",
+        name="wrong-emphasis",
+        level=FaultLevel.DOCUMENT,
+        definition="The opening presents something narrower than the main subject of the takeaway as what the document is about.",
+        detect=DetectMode.JUDGE,
+        default_severity=Severity.WARN,
+        family="emphasis",
+        example="A paper on a general graph database that opens on fraud detection, one of its uses.",
     ),
     # --- Fact (F) ---
     FaultSpec(

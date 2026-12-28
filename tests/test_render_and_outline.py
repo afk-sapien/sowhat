@@ -17,7 +17,7 @@ from sowhat.outline import render_outline
 from sowhat.render.markdown import render_markdown
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_DIR = REPO_ROOT / "examples" / "peptacular"
+EXAMPLE_DIR = REPO_ROOT / "tests" / "fixtures" / "peptacular"
 
 
 def test_render_worked_example_markdown_and_sourcemap() -> None:

@@ -1,0 +1,122 @@
+id: clean-latticekit-need
+kind: clean
+mode: structured
+note: >-
+  Problem, consequence, existing answer, gap, this work, audience. The last sentence is only about the
+  audience, which J2 alone can mistake for a sentence with no job.
+inline_facts:
+  - id: sources-differ
+    statement: Databases and simulation codes record symmetry and atom positions in different file layouts.
+    source: domain knowledge
+    verified_by: human
+  - id: many-readers
+    statement: A group that uses several simulation codes needs a reader for each file layout.
+    source: domain knowledge
+    verified_by: human
+  - id: misread-setting
+    statement: Reading a structure with the wrong origin or cell setting gives wrong atom positions and distances.
+    source: domain knowledge
+    verified_by: human
+  - id: cif-standard
+    statement: CIF is the standard file format of the International Union of Crystallography and records symmetry and atom positions.
+    source: domain knowledge
+    verified_by: human
+  - id: cif-needs-software
+    statement: A CIF file lists symmetry operations that software must apply to generate all atoms in the cell.
+    source: domain knowledge
+    verified_by: human
+  - id: lk-cif
+    statement: latticekit stores structures in CIF and interprets CIF symmetry records.
+    source: invented package for this example
+    verified_by: human
+  - id: lk-convert
+    statement: latticekit converts VASP and Quantum ESPRESSO structure files to CIF.
+    source: invented package for this example
+    verified_by: human
+  - id: lk-users
+    statement: latticekit is designed for crystallographers who compare many structures.
+    source: invented package for this example
+    verified_by: human
+inline_glossary:
+  - term: CIF
+    definition: The Crystallographic Information File, a standard format for crystal structures.
+    aliases_allowed: [Crystallographic Information File]
+text: >-
+  Comparing crystal structures from different sources depends on knowing how each source records symmetry and atom positions.
+  Simulation codes write these details in their own file layouts, so a group that uses several codes maintains a reader for each one.
+  An origin or setting that is misread places atoms in the wrong positions and changes the distances computed from them.
+  The Crystallographic Information File (CIF) format gives these details a shared, documented form [@hall-1991].
+  Editing a structure or computing its properties still requires a program that interprets the CIF symmetry records.
+  latticekit interprets those records in Python and converts VASP and Quantum ESPRESSO files to CIF.
+  Its expected users are crystallographers who automate the comparison of many structures.
+document:
+  id: case-clean-latticekit-need
+  audience: Materials scientists and crystallographers who use Python.
+  takeaway: latticekit is a Python package for reading, editing, and analyzing crystal structures.
+  exemplar: >-
+    The soilflux package estimates gas exchange between soil and the atmosphere from chamber
+    measurements. Linear and nonlinear flux models are available, and measurements that fail quality
+    screening are excluded before fitting. Fluxes are reported in SI units, and each estimate is
+    accompanied by its confidence interval.
+  sections:
+    - id: need
+      heading: Statement of need
+      claim: Structures arrive in differing layouts, and latticekit lets crystallographers read them through CIF.
+      link: {to: parent, rel: opens, why: "It is the only section in this case."}
+      paragraphs:
+        - id: p1
+          claim: Structures arrive in differing layouts, and latticekit lets crystallographers read them through CIF.
+          link: {to: parent, rel: opens, why: "It carries the section from its subject to its last point."}
+          sentences:
+            - id: sources-differ
+              text: >-
+                Comparing crystal structures from different sources depends on knowing how each source records symmetry and atom positions.
+              claim: "Comparing structures requires knowing how each source records them."
+              adds: "The condition any comparison has to meet."
+              link: {to: parent, rel: opens, why: "The need for the package follows from this condition."}
+              facts: [sources-differ]
+            - id: many-readers
+              text: >-
+                Simulation codes write these details in their own file layouts, so a group that uses several codes maintains a reader for each one.
+              claim: "Differing file layouts force a group to maintain several readers."
+              adds: "The practical cost of the differing layouts."
+              link: {to: sources-differ, rel: raises, why: "The condition is hard to meet when the layouts differ."}
+              facts: [sources-differ, many-readers]
+            - id: misread-setting
+              text: >-
+                An origin or setting that is misread places atoms in the wrong positions and changes the distances computed from them.
+              claim: "A misread setting gives wrong atom positions and distances."
+              adds: "The scientific consequence of a reader that is wrong."
+              link: {to: many-readers, rel: supports, why: "It shows why maintaining many readers is a risk and not only extra work."}
+              facts: [misread-setting]
+            - id: cif-shared-form
+              text: >-
+                The Crystallographic Information File (CIF) format gives these details a shared, documented form [@hall-1991].
+              claim: "CIF is a shared, documented form for symmetry and atom positions."
+              adds: "The existing answer to the differing layouts."
+              link: {to: many-readers, rel: answers, why: "A shared form removes the need for one reader per code."}
+              facts: [cif-standard]
+              cites: [hall-1991]
+              defines: [CIF]
+            - id: interpreter-needed
+              text: >-
+                Editing a structure or computing its properties still requires a program that interprets the CIF symmetry records.
+              claim: "Using CIF for calculations requires software that interprets it."
+              adds: "The gap the format leaves open."
+              link: {to: cif-shared-form, rel: raises, why: "The format settles storage but not calculation."}
+              facts: [cif-needs-software]
+            - id: package-answers
+              text: >-
+                latticekit interprets those records in Python and converts VASP and Quantum ESPRESSO files to CIF.
+              claim: "latticekit interprets CIF records and converts two other formats to CIF."
+              adds: "What this package supplies."
+              link: {to: interpreter-needed, rel: answers, why: "It is the program the previous sentence calls for, and it covers files that are not yet CIF."}
+              facts: [lk-cif, lk-convert]
+            - id: who-it-serves
+              text: >-
+                Its expected users are crystallographers who automate the comparison of many structures.
+              claim: "The package is meant for crystallographers who compare many structures."
+              adds: "The audience."
+              link: {to: package-answers, rel: elaborates, why: "It says who the package was built for."}
+              facts: [lk-users]
+expect: []

@@ -109,6 +109,7 @@ Every level is a node. Every node has `id`, `claim`, and `link`.
 | `budget` | no | Word limits for the whole document. |
 | `sections` | yes | Ordered list of section file paths (in `doc.yaml`) or inline sections. |
 | `bibliography` | no | Path to bibliography file (e.g. `paper.bib`). |
+| `exemplar` | no | One paragraph in the voice the document should have. Pass J10 compares each sentence with it. |
 | `frontmatter` | no | Arbitrary YAML frontmatter passed through to rendered Markdown. |
 
 ### 4.3 Links
@@ -167,3 +168,6 @@ Agreed adjustments before implementation:
 3. **Eval harness:** Supports both **structured YAML cases** (with realistic/deceptive agent metadata) and **raw-prose cases** (for `import`, blind passes, and the M2 baseline). Scores exact code recall, family/acceptable-code recall, and false positives per 100 sentences on clean cases.
 4. **M2 gate:** Must beat a strong single-prompt baseline (given the same facts, glossary, and fault definitions) on recall at equal or lower false-positive rate on the clean cases.
 5. **Judge batching:** J1 stays strictly blind (prefix-only, no metadata); J4 and J5 batch at paragraph level with per-sentence structured output to keep cost/latency practical.
+6. **Style passes:** J8 (grouping, `S18`), J9 (reader test, `S19`), J10 (register, `S20`), and J11 (emphasis, `D05`) see the prose and never the sentence claims. J8 also gets the facts, J10 the exemplar, and J11 the takeaway. J10 runs only when `exemplar` is set.
+7. **Deletion test:** J2 judges a sentence against the declared paragraph claim, which can be narrower than the paragraph's job. `S01` is dropped when J9, which never sees the claim, says the audience would notice the deletion.
+8. **Term drift:** The deterministic `S15` check needs both names in the document. A confusable phrase used on its own can be correct, so J5 judges it.

@@ -1,4 +1,4 @@
-"""High-level orchestration for running judge passes J1-J7 and the single-prompt baseline."""
+"""High-level orchestration for running judge passes J1-J11 and the single-prompt baseline."""
 
 from __future__ import annotations
 

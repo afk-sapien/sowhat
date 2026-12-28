@@ -206,8 +206,14 @@ def check_terms(
                         )
                     break
 
-    # --- S15: term-drift (glossary not_the_same_as phrase used directly in text) ---
+    # --- S15: term-drift (text moves from a glossary term to a phrase that means something else) ---
+    # A confusable phrase is correct when it means itself. Drift needs both names in the document,
+    # and a sentence that uses both is telling them apart. J5 judges the remaining cases.
     for entry in project.glossary:
+        own_patterns = [_term_pattern(t) for t in (entry.term, *entry.aliases_allowed) if t.strip()]
+        texts = [s.node.text or "" for s in graph.sentences if isinstance(s.node, Sentence)]
+        if not any(p.search(t) for p in own_patterns for t in texts):
+            continue
         for forbidden in entry.not_the_same_as:
             if not forbidden.strip():
                 continue
@@ -216,6 +222,8 @@ def check_terms(
                 if not isinstance(sent_entry.node, Sentence):
                     continue
                 text = sent_entry.node.text or ""
+                if any(p.search(text) for p in own_patterns):
+                    continue
                 for match in pat.finditer(text):
                     prefix = text[max(0, match.start() - 25) : match.start()]
                     if _CONTRAST_PREFIX_RE.search(prefix):

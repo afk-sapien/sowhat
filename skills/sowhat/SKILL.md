@@ -23,7 +23,7 @@ This workflow requires **zero external API keys**. It works directly inside subs
 
 ### 1. Frame the Document
 Create or verify the root project files before writing any prose:
-- `doc.yaml`: declare `audience` (who reads this and what they already know), `takeaway` (the single conclusion the reader should leave with), optional `schema` (e.g. `joss-paper`), and `budget`.
+- `doc.yaml`: declare `audience` (who reads this and what they already know), `takeaway` (the single conclusion the reader should leave with), optional `schema` (e.g. `joss-paper`), and `budget`. Add `exemplar` when the human has approved a paragraph whose voice the document should match.
 - `facts.yaml`: record verifiable claims with `id`, `statement`, `source`, and `verified_by: agent` (a human upgrades to `verified_by: human` after checking).
 - `glossary.yaml`: declare canonical `term`, `definition`, and `forbidden_aliases`.
 
@@ -93,9 +93,10 @@ For each reported fault:
 1. Inspect the fault definition if unsure: `sowhat explain <CODE>` (or `sowhat_explain`).
 2. **Rebuild the node's `claim`, `adds`, and `link` first** if the fault is structural (`S01`–`S04`, `L02`–`L09`, `P01`–`P08`, `X02`–`X06`).
 3. Rewrite `text` to match the updated `claim` and reset `status: drafted`.
-4. **Check dependent nodes**: inspect any later node whose `link.to` or `also` points to the node you edited, and update their `link.why` or prose if the premise shifted.
-5. Re-run Steps 4–5 until no unwaived errors or target warnings remain.
-6. Render final output:
+4. **If a human or a check rejects the same paragraph twice, stop patching it.** Delete its sentences, write down what its reader needs, and rebuild its claims from scratch. Fixing the last flagged sentence tends to create the next fault.
+5. **Check dependent nodes**: inspect any later node whose `link.to` or `also` points to the node you edited, and update their `link.why` or prose if the premise shifted.
+6. Re-run Steps 4–5 until no unwaived errors or target warnings remain.
+7. Render final output:
    ```bash
    sowhat render ./paper --to md --out paper.md
    sowhat render ./paper --to typst --out paper.typ
@@ -111,11 +112,11 @@ For each reported fault:
 - **Weak** (avoid chains): `elaborates`, `continues`
 
 ### Fault Prefixes
-- `S01`–`S17`: Sentence clarity, fidelity, redundancy, terminology
+- `S01`–`S20`: Sentence clarity, fidelity, redundancy, terminology, grouping, register
 - `L01`–`L11`: Link structure, coherence, connectives, reach, weak chains
 - `P01`–`P11`: Paragraph claim rollup, mode-switch, contradictions, budgets
 - `X01`–`X10`: Section schema, feature-tour, cross-section consistency
-- `D01`–`D04`: Document audience, takeaway, schema order, total budget
+- `D01`–`D05`: Document audience, takeaway, schema order, total budget, emphasis
 - `F01`–`F07`: Fact ledger accuracy, scope, citations, human verification locks
 - `Y01`–`Y10`: Style patterns (external linters)
 

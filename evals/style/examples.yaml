@@ -1,0 +1,242 @@
+# Development examples for the reader, register, and emphasis passes (J8-J11).
+# Written before the prompts for those passes. `flag` says whether `code` should fire on
+# sentence `target` (0-based). Each fault has two texts with it and two close ones without.
+# These are development data. Never report them as held-out results.
+
+- id: grouping-weather
+  code: S18
+  flag: true
+  target: 2
+  why: Temperature and humidity are general outputs, but the sentence ties them to hurricane tracking.
+  audience: Atmospheric scientists who use Python.
+  takeaway: skygrid is a Python library for reading, resampling, and analyzing gridded weather data.
+  sentences:
+    - skygrid analyzes gridded weather data in Python.
+    - It reads station records and gridded fields and resamples them to a common grid.
+    - Hurricane forecasters can use it to compute air temperature, relative humidity, and the position of the storm center.
+- id: grouping-tablet
+  code: S18
+  flag: true
+  target: 2
+  why: Every patient must store the bottle below 25 °C, not only patients over 65.
+  audience: Pharmacists who advise patients.
+  takeaway: The tablet lowers blood pressure and needs a lower dose in older patients.
+  sentences:
+    - The tablet lowers blood pressure within two hours.
+    - It is taken once a day.
+    - Patients over 65 should take half a dose, have their kidney function tested every year, and store the bottle below 25 °C.
+- id: grouping-weather-ok
+  code: S18
+  flag: false
+  target: 2
+  why: All three outputs belong to hurricane tracking.
+  audience: Atmospheric scientists who use Python.
+  takeaway: skygrid is a Python library for reading, resampling, and analyzing gridded weather data.
+  sentences:
+    - skygrid analyzes gridded weather data in Python.
+    - It reads station records and gridded fields and resamples them to a common grid.
+    - Hurricane forecasters can use it to compute the position of the storm center, the radius of maximum wind, and the central pressure deficit.
+- id: grouping-tablet-ok
+  code: S18
+  flag: false
+  target: 2
+  why: All three instructions apply because of age. (An earlier version gave one reason for all three, which was itself a grouping fault.)
+  audience: Pharmacists who advise patients.
+  takeaway: The tablet lowers blood pressure and needs a lower dose in older patients.
+  sentences:
+    - The tablet lowers blood pressure within two hours.
+    - It is taken once a day.
+    - Patients over 65 should take half a dose, have their kidney function tested every year, and be checked for dizziness at each visit.
+
+- id: critic-birds
+  code: S19
+  flag: true
+  target: 2
+  why: Nobody in the audience would read the correction as an accusation.
+  audience: Field ecologists who run point counts.
+  takeaway: birdcount estimates population size from repeated point counts.
+  sentences:
+    - birdcount estimates population size from repeated point counts.
+    - It corrects each count for birds that were present but not heard.
+    - The correction does not imply that observers were careless.
+    - Each estimate is reported with a 95% confidence interval.
+- id: critic-gauges
+  code: S19
+  flag: true
+  target: 2
+  why: A hydrologist would not expect a complete record to cause trouble.
+  audience: Hydrologists who work with gauge records.
+  takeaway: gapfill estimates missing daily streamflow from neighboring gauges.
+  sentences:
+    - gapfill is a Python package that estimates missing daily streamflow from neighboring gauges.
+    - It weights each neighbor by its distance along the river and reports an interval with each estimate.
+    - Complete records do not cause an error.
+    - Figure 2 shows an estimate for a 12-day gap.
+- id: critic-birds-ok
+  code: S19
+  flag: false
+  target: 2
+  why: The assumption tells the reader when the estimate is wrong.
+  audience: Field ecologists who run point counts.
+  takeaway: birdcount estimates population size from repeated point counts.
+  sentences:
+    - birdcount estimates population size from repeated point counts.
+    - It corrects each count for birds that were present but not heard.
+    - The correction assumes that birds do not move between counts, so mobile flocks are overcounted.
+    - Each estimate is reported with a 95% confidence interval.
+- id: critic-gauges-ok
+  code: S19
+  flag: false
+  target: 2
+  why: The limit decides whether a reader can use the package on a record.
+  audience: Hydrologists who work with gauge records.
+  takeaway: gapfill estimates missing daily streamflow from neighboring gauges.
+  sentences:
+    - gapfill is a Python package that estimates missing daily streamflow from neighboring gauges.
+    - It weights each neighbor by its distance along the river and reports an interval with each estimate.
+    - Records shorter than two years are rejected, because the weights cannot be estimated from them.
+    - Figure 2 shows an estimate for a 12-day gap.
+- id: critic-labstock
+  code: S19
+  flag: true
+  target: 2
+  why: Subtle. It answers a question about a corner case that no lab manager would ask at this point.
+  audience: Laboratory managers.
+  takeaway: labstock tracks the chemicals in a shared laboratory and warns before they expire.
+  sentences:
+    - labstock tracks the chemicals in a shared laboratory.
+    - It records the location, amount, and expiry date of each container.
+    - Containers without an expiry date can be recorded too.
+    - A weekly report lists the containers that expire within 30 days.
+- id: critic-labstock-ok
+  code: S19
+  flag: false
+  target: 2
+  why: The exclusion means the manager must keep a second register.
+  audience: Laboratory managers.
+  takeaway: labstock tracks the chemicals in a shared laboratory and warns before they expire.
+  sentences:
+    - labstock tracks the chemicals in a shared laboratory.
+    - It records the location, amount, and expiry date of each container.
+    - Radioactive materials are not covered, because the law requires a separate register for them.
+    - A weekly report lists the containers that expire within 30 days.
+
+- id: register-stars
+  code: S20
+  flag: true
+  target: 0
+  why: Conversational wording beside a formal exemplar.
+  audience: Astronomers who use Python.
+  takeaway: starcat is a Python library for cross-matching and querying star catalogs.
+  exemplar: &soil >-
+    The soilflux package estimates gas exchange between soil and the atmosphere from chamber
+    measurements. Linear and nonlinear flux models are available, and measurements that fail quality
+    screening are excluded before fitting. Fluxes are reported in SI units, and each estimate is
+    accompanied by its confidence interval.
+  sentences:
+    - With starcat you can throw really big star catalogs at Python and get your matches back in no time.
+    - It performs positional cross-matching and computes proper motions between epochs.
+- id: register-lake
+  code: S20
+  flag: true
+  target: 1
+  why: A maxim where the exemplar would state a property of the method.
+  audience: Limnologists who survey lakes.
+  takeaway: lakemap interpolates depth soundings and masks cells far from any sounding.
+  exemplar: *soil
+  sentences:
+    - lakemap interpolates depth soundings onto a regular grid.
+    - A map is only as honest as its soundings.
+    - Grid cells more than 50 m from a sounding are therefore masked.
+- id: register-stars-ok
+  code: S20
+  flag: false
+  target: 0
+  why: Plain and precise, in the register of the exemplar.
+  audience: Astronomers who use Python.
+  takeaway: starcat is a Python library for cross-matching and querying star catalogs.
+  exemplar: *soil
+  sentences:
+    - starcat is a Python library for cross-matching and querying star catalogs of up to one billion sources.
+    - It performs positional cross-matching and computes proper motions between epochs.
+- id: register-lake-ok
+  code: S20
+  flag: false
+  target: 1
+  why: Short and general, but a checkable statement about the method.
+  audience: Limnologists who survey lakes.
+  takeaway: lakemap interpolates depth soundings and masks cells far from any sounding.
+  exemplar: *soil
+  sentences:
+    - lakemap interpolates depth soundings onto a regular grid.
+    - Interpolated depths are unreliable far from a sounding.
+    - Grid cells more than 50 m from a sounding are therefore masked.
+- id: register-hive
+  code: S20
+  flag: true
+  target: 1
+  why: Subtle. Loose everyday verbs where the exemplar names the operation.
+  audience: Entomologists who use R.
+  takeaway: hivelog analyzes beehive sensor data and estimates swarm dates.
+  exemplar: *soil
+  sentences:
+    - hivelog analyzes temperature and weight readings from beehives.
+    - It deals with gaps in the weight readings and comes up with a swarm date for each hive.
+- id: register-hive-ok
+  code: S20
+  flag: false
+  target: 1
+  why: The same content with verbs that name the operations.
+  audience: Entomologists who use R.
+  takeaway: hivelog analyzes beehive sensor data and estimates swarm dates.
+  exemplar: *soil
+  sentences:
+    - hivelog analyzes temperature and weight readings from beehives.
+    - It fills gaps in the weight readings and estimates a swarm date for each hive.
+
+- id: emphasis-raster
+  code: D05
+  flag: true
+  target: 0
+  why: Wildfire mapping is one use of a general raster library.
+  audience: Geoscientists who use Python.
+  takeaway: gridlab is a Python library for storing, transforming, and analyzing labeled raster data.
+  sentences:
+    - Wildfire managers map burned area from satellite images.
+    - Estimating burned area requires reflectance ratios between spectral bands.
+    - gridlab is a Python library that computes these ratios.
+    - It also reads, reprojects, and resamples raster files.
+- id: emphasis-music
+  code: D05
+  flag: true
+  target: 0
+  why: Copyright disputes are one use of a system for encoding and searching scores.
+  audience: Musicologists and music librarians.
+  takeaway: chordbook is a system for encoding, searching, and comparing musical scores.
+  sentences:
+    - Courts decide copyright disputes over melodies by comparing sequences of notes.
+    - Such comparisons need a measure of how similar two melodies are.
+    - chordbook computes this measure for any pair of melodies.
+    - It can also encode scores and search a collection for a phrase.
+- id: emphasis-gauges-ok
+  code: D05
+  flag: false
+  target: 0
+  why: The opening states the problem the whole package exists to solve.
+  audience: Hydrologists who work with gauge records.
+  takeaway: gapfill estimates missing daily streamflow from neighboring gauges.
+  sentences:
+    - Daily streamflow records often contain gaps caused by ice or sensor failure.
+    - Dropping the affected years biases estimates of flood frequency.
+    - gapfill estimates the missing values from neighboring gauges and reports an interval with each one.
+- id: emphasis-raster-ok
+  code: D05
+  flag: false
+  target: 0
+  why: The library opens the paragraph and wildfire mapping is named as one application.
+  audience: Geoscientists who use Python.
+  takeaway: gridlab is a Python library for storing, transforming, and analyzing labeled raster data.
+  sentences:
+    - gridlab stores labeled raster data and gives Python users one set of functions to transform and analyze it.
+    - It reads, reprojects, and resamples raster files and computes statistics by region.
+    - One application is the mapping of burned area, for which it computes reflectance ratios between spectral bands.

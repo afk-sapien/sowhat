@@ -294,6 +294,7 @@ def load_project(path: Path) -> Project:
             takeaway=manifest.takeaway,
             budget=manifest.budget,
             bibliography=manifest.bibliography,
+            exemplar=manifest.exemplar,
             frontmatter=manifest.frontmatter,
             sections=resolved_sections,
         )

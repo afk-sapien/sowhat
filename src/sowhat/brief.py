@@ -164,6 +164,7 @@ def generate_brief(report: Report, project: Project) -> str:
         "- **Claim faults outrank text faults:** Work strictly in priority order (Priority 1 -> Priority 2 -> Priority 3); fixing higher tiers often eliminates downstream prose faults.",
         "- **Never edit `waivers.yaml` or `verified.yaml`:** Both files are human-only. Do not add waivers or forge verification hashes.",
         "- **Never weaken a claim silently:** Do not hedge or narrow a claim just to clear a check without explicitly noting the scope change for human review.",
+        "- **Rebuild after a second rejection:** If the same paragraph is rejected twice, do not patch the last flagged sentence. Rebuild the paragraph's claims from scratch, then write new `text`.",
         "- **Re-check dependents after every edit:** Whenever you revise a node, inspect every later node that links to it (`link.to` or `also[].to`) to ensure its relation and `why` still hold.",
         "",
     ]
