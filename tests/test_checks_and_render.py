@@ -221,9 +221,15 @@ def test_l01_standalone_section_file(tmp_path: Path) -> None:
         (r"It is \textbf{50% off} here.", r"It is \textbf{50\% off} here."),
         ("It costs $5 or 50% of $10.", r"It costs $5 or 50\% of $10."),
         (
-            r"A \href{https://x.org/a%20b}{link_{a}} stays.",
-            r"A \href{https://x.org/a%20b}{link_{a}} stays.",
+            r"A \href{https://x.org/a%20b_{c}}{link_{a}} is 5%.",
+            r"A \href{https://x.org/a%20b_{c}}{link\_{a}} is 5\%.",
         ),
+        (
+            r"The \href{https://x.org/a%20b}{50% \textbf{R&D}, 5\% and $x_1$} cut stays.",
+            r"The \href{https://x.org/a%20b}{50\% \textbf{R\&D}, 5\% and $x_1$} cut stays.",
+        ),
+        (r"A \textcolor{red}{50% cut} here.", r"A \textcolor{red}{50\% cut} here."),
+        (r"See \hyperref[sec:a_b]{the 50% cut}.", r"See \hyperref[sec:a_b]{the 50\% cut}."),
     ],
 )
 def test_latex_escapes_prose(text: str, expected: str) -> None:

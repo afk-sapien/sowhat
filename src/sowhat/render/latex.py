@@ -10,12 +10,16 @@ from sowhat.render.sourcemap import SourceMap, SourceSpan
 
 # Markup that must reach LaTeX unchanged, then the characters to escape in the prose around it.
 # Text-style commands keep only their name, so the prose in their argument is still escaped.
+# Links and colored text also keep the argument before the prose.
 _PROSE_TOKEN_RE = re.compile(
     r"""(?P<keep>
         \\begin\{(?P<env>[^}]+)\}.*?\\end\{(?P=env)\}
         | \\\(.*?\\\) | \\\[.*?\\\]
         | \\verb\*?(?P<delim>[^\sA-Za-z*]).*?(?P=delim)
         | \\(?:emph|footnote|underline|text(?:bf|it|tt|sc|sf|rm|superscript|subscript))(?=\{)
+        | \\(?:href(?:\[[^\]]*\])?|textcolor(?:\[[^\]]*\])?)
+          \{(?:[^{}\\]|\\.|\{(?:[^{}\\]|\\.)*\})*\}(?=\{)
+        | \\hyperref\[[^\]]*\](?=\{)
         | \\[A-Za-z@]+\*?(?:\[[^\]]*\]|\{(?:[^{}\\]|\\.|\{(?:[^{}\\]|\\.)*\})*\})*
         | \\.
         | \$\$.+?\$\$ | \$(?=\S)(?:\\.|[^$\\])+?(?<=\S)\$(?!\d)
