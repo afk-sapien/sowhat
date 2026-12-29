@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Output:** LaTeX escapes special characters in the visible text of `\href`, `\hyperref`, and `\textcolor`. Before, a `%` there cut off the rest of the line.
+
 ## 0.2.0 (2026-12-28)
 
 ### Added
