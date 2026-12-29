@@ -226,6 +226,8 @@ def make_judge_runner(
             return Report(findings=[])
         det = run_deterministic_checks(resolved.project)
         judged = run_judge(resolved.project, client, agree=agree)
+        if judged.unchecked:
+            raise RuntimeError(judged.unchecked_note)
         return apply_waivers(
             Report(findings=[*det.findings, *judged.findings]),
             resolved.project.waivers,

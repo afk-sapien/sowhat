@@ -31,6 +31,16 @@ def _make_finding(
     )
 
 
+def _standalone_section_id(project: Project) -> str | None:
+    """Return the root section ID when load_project wrapped a single section file."""
+    doc = project.document
+    if len(doc.sections) != 1:
+        return None
+    section = doc.sections[0]
+    wrapped = (f"doc-{section.id}", "unspecified", section.claim)
+    return section.id if (doc.id, doc.audience, doc.takeaway) == wrapped else None
+
+
 def _check_link_target(
     entry: NodeEntry,
     target_id: str,
@@ -77,6 +87,20 @@ def _check_link_target(
                 f"Link target {target_id!r} does not exist in the document.",
                 config,
                 evidence=[f"to={target_id}"],
+                sentence=entry.sentence_index_in_doc,
+            )
+        )
+        return
+
+    if target.level != entry.level or target_id == entry.parent_id:
+        findings.append(
+            _make_finding(
+                "L01",
+                entry.id,
+                f"Link target {target_id!r} is a containing or different-level node "
+                f"({target.level}), not an earlier {entry.level}.",
+                config,
+                evidence=[f"to={target_id}", f"level={target.level}"],
                 sentence=entry.sentence_index_in_doc,
             )
         )
@@ -146,7 +170,11 @@ def check_structure(
         )
 
     # L01 & L10: primary and secondary link validation
+    # A standalone section file links to sections that are not loaded, so its root is skipped
+    standalone_id = _standalone_section_id(project)
     for entry in graph.entries:
+        if entry.id == standalone_id:
+            continue
         _check_link_target(
             entry,
             entry.node.link.to,

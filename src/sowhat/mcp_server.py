@@ -11,7 +11,8 @@ from typing import Any, TextIO
 
 from pydantic import BaseModel
 
-from sowhat.faults import CATALOG, FaultLevel, all_faults, get_fault
+from sowhat import __version__
+from sowhat.faults import FaultLevel, all_faults, get_fault
 from sowhat.graph_export import export_argdown, export_dot, export_mermaid
 from sowhat.importer import import_markdown_to_dir
 from sowhat.load import load_project
@@ -24,7 +25,7 @@ from sowhat.report import Finding, Report
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "sowhat"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = __version__
 
 _LEVEL_PREFIX_MAP: dict[str, str] = {
     "sentence": FaultLevel.SENTENCE.value,
@@ -114,26 +115,8 @@ def _call_generate_brief(
         out = generate_brief(report)
     else:
         out = generate_brief(project, report)
-    return _serialize_result(out)
-
-
-def _filter_report(report: Report, *, only: list[str] | None, level: str | None) -> Report:
-    findings = list(report.findings)
-    if only:
-        allowed_codes = {c.strip().upper() for c in only if c.strip()}
-        findings = [f for f in findings if f.code.upper() in allowed_codes]
-    if level:
-        prefix = _LEVEL_PREFIX_MAP.get(level.strip().lower())
-        if prefix is None:
-            raise ValueError(
-                f"Invalid level {level!r}: choose sentence, link, paragraph, section, document, fact, or style."
-            )
-        findings = [
-            f
-            for f in findings
-            if (spec := CATALOG.get(f.code.upper())) is not None and spec.level.value == prefix
-        ]
-    return Report(findings=findings)
+    brief = _serialize_result(out)
+    return f"{report.unchecked_note}\n\n{brief}" if report.unchecked else brief
 
 
 def _parse_csv_or_list(value: str | list[str] | None) -> list[str] | None:
@@ -432,7 +415,7 @@ class MCPServer:
         )
 
     def _tool_check(self, args: dict[str, Any]) -> str:
-        from sowhat.checks import run_deterministic_checks
+        from sowhat.checks import _filter_findings, run_deterministic_checks
 
         path = Path(args["path"])
         only = _parse_csv_or_list(args.get("only"))
@@ -451,23 +434,12 @@ class MCPServer:
                     )
                 levels_set.add(mapped)
 
-        only_set = {c.upper() for c in only} if only else None
-        raw_report = _call_with_accepted_kwargs(
-            run_deterministic_checks,
-            project,
-            only=only_set,
-            levels=levels_set,
-            level=level if isinstance(level, str) else None,
-        )
-        report = _coerce_report(raw_report)
-        if only is not None or (isinstance(level, str) and levels_set is None):
-            report = _filter_report(
-                report,
-                only=only,
-                level=level if isinstance(level, str) else None,
-            )
+        # The brief reads the saved report, so save every finding and filter only the reply.
+        report = _coerce_report(run_deterministic_checks(project))
         _save_last_report(project, report)
-        return report.to_json()
+        only_set = set(only) if only else None
+        shown = _filter_findings(report.findings, levels=levels_set, only=only_set)
+        return Report(findings=shown).to_json()
 
     def _tool_prepare_judge(self, args: dict[str, Any]) -> str:
         from sowhat.judge.protocol import prepare_judge_tasks
@@ -494,8 +466,8 @@ class MCPServer:
         from sowhat.checks import run_deterministic_checks
         from sowhat.judge.protocol import (
             JudgeTaskBundle,
-            JudgeVerdict,
             apply_judge_verdicts,
+            parse_verdicts,
             prepare_judge_tasks,
         )
 
@@ -514,47 +486,26 @@ class MCPServer:
         else:
             bundle = prepare_judge_tasks(project)
 
-        tasks_by_id = {t.task_id: t for t in [*bundle.cached_tasks, *bundle.tasks]}
-
-        parsed_verdicts = (
-            json.loads(verdicts_raw) if isinstance(verdicts_raw, str) else verdicts_raw
-        )
-        verdict_items: list[dict[str, Any]] = []
-        if isinstance(parsed_verdicts, list):
-            verdict_items = [item for item in parsed_verdicts if isinstance(item, dict)]
-        elif isinstance(parsed_verdicts, dict):
-            if isinstance(parsed_verdicts.get("verdicts"), list):
-                verdict_items = [
-                    item for item in parsed_verdicts["verdicts"] if isinstance(item, dict)
-                ]
-            else:
-                for tid, val in parsed_verdicts.items():
-                    if isinstance(val, dict):
-                        verdict_items.append({"task_id": tid, **val})
-
-        verdicts: list[JudgeVerdict] = []
-        for item in verdict_items:
-            task_id = str(item.get("task_id", ""))
-            task = tasks_by_id.get(task_id)
-            if task is not None and ("pass_name" not in item or "node_id" not in item):
-                verdicts.append(JudgeVerdict.from_raw_dict(task, item))
-            else:
-                verdicts.append(JudgeVerdict.model_validate(item))
-
+        payload = json.loads(verdicts_raw) if isinstance(verdicts_raw, str) else verdicts_raw
+        verdicts, failures = parse_verdicts(bundle, payload)
         judge_report = _coerce_report(
-            apply_judge_verdicts(project, bundle, verdicts, agree_min=agree_min)
+            apply_judge_verdicts(project, bundle, verdicts, agree_min=agree_min, failures=failures)
         )
         det_report = _coerce_report(run_deterministic_checks(project))
 
-        combined = Report(findings=[*det_report.findings, *judge_report.findings])
+        combined = Report(
+            findings=[*det_report.findings, *judge_report.findings],
+            unchecked=judge_report.unchecked,
+        )
         _save_last_report(project, combined)
         brief_text = _call_generate_brief(generate_brief, project, combined)
 
-        payload = {
+        result = {
             "report": [f.model_dump(mode="json", exclude_none=True) for f in combined.findings],
+            "unchecked": combined.unchecked,
             "brief": brief_text,
         }
-        return json.dumps(payload, indent=2)
+        return json.dumps(result, indent=2)
 
     def _tool_brief(self, args: dict[str, Any]) -> str:
         from sowhat.brief import generate_brief

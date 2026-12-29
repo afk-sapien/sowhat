@@ -8,7 +8,9 @@ from typing import Any, Literal
 from sowhat.model import Document, Link, NodeBase, Paragraph, Project, Section, Sentence
 
 ChangeType = Literal["added", "removed", "modified"]
+_NodeMap = dict[str, tuple[NodeBase, str]]
 _PROSE_ONLY_FIELDS: frozenset[str] = frozenset({"text", "content"})
+_CHILD_FIELDS = ("sections", "paragraphs", "sentences")
 
 
 @dataclass
@@ -68,8 +70,9 @@ def _serialize_budget(budget: Any) -> dict[str, int] | None:
     return budget.model_dump(mode="json", exclude_none=True)
 
 
-def _node_snapshot(node: NodeBase) -> dict[str, Any]:
+def _node_snapshot(node: NodeBase, parent: str) -> dict[str, Any]:
     snap: dict[str, Any] = {
+        "parent": parent,
         "claim": node.claim,
         "link.to": node.link.to,
         "link.rel": node.link.rel.value,
@@ -104,27 +107,44 @@ def _document_snapshot(doc: Document) -> dict[str, Any]:
         "budget": _serialize_budget(doc.budget),
         "bibliography": doc.bibliography,
         "exemplar": doc.exemplar,
+        "frontmatter": doc.frontmatter,
     }
+
+
+def _order_changes(
+    node_a: Document | NodeBase, node_b: Document | NodeBase
+) -> dict[str, tuple[list[str], list[str]]]:
+    """Return old and new order for children that both versions share but arrange differently."""
+    changes: dict[str, tuple[list[str], list[str]]] = {}
+    for name in _CHILD_FIELDS:
+        ids_a = [child.id for child in getattr(node_a, name, [])]
+        ids_b = [child.id for child in getattr(node_b, name, [])]
+        old = [i for i in ids_a if i in ids_b]
+        new = [i for i in ids_b if i in ids_a]
+        if old != new:
+            changes[f"order.{name}"] = (old, new)
+    return changes
 
 
 def _collect_nodes(
     doc: Document,
-) -> tuple[dict[str, Section], dict[str, Paragraph], dict[str, Sentence]]:
-    sections: dict[str, Section] = {}
-    paragraphs: dict[str, Paragraph] = {}
-    sentences: dict[str, Sentence] = {}
+) -> tuple[_NodeMap, _NodeMap, _NodeMap]:
+    """Map section, paragraph, and sentence IDs to each node and its parent ID."""
+    sections: _NodeMap = {}
+    paragraphs: _NodeMap = {}
+    sentences: _NodeMap = {}
 
-    def _walk(sec: Section) -> None:
-        sections[sec.id] = sec
+    def _walk(sec: Section, parent: str) -> None:
+        sections[sec.id] = (sec, parent)
         for para in sec.paragraphs:
-            paragraphs[para.id] = para
+            paragraphs[para.id] = (para, sec.id)
             for sent in para.sentences:
-                sentences[sent.id] = sent
+                sentences[sent.id] = (sent, para.id)
         for sub in sec.sections:
-            _walk(sub)
+            _walk(sub, sec.id)
 
     for top_sec in doc.sections:
-        _walk(top_sec)
+        _walk(top_sec, "document")
 
     return sections, paragraphs, sentences
 
@@ -136,16 +156,16 @@ def _non_empty_value(val: Any) -> bool:
 
 
 def _diff_node_maps(
-    map_a: dict[str, NodeBase],
-    map_b: dict[str, NodeBase],
+    map_a: _NodeMap,
+    map_b: _NodeMap,
     *,
     level: str,
 ) -> list[NodeChange]:
     changes: list[NodeChange] = []
 
-    for node_id, node_a in map_a.items():
+    for node_id, (node_a, parent_a) in map_a.items():
         if node_id not in map_b:
-            snap_a = _node_snapshot(node_a)
+            snap_a = _node_snapshot(node_a, parent_a)
             fields = {k: (v, None) for k, v in snap_a.items() if _non_empty_value(v)}
             changes.append(
                 NodeChange(
@@ -157,12 +177,14 @@ def _diff_node_maps(
             )
             continue
 
-        snap_a = _node_snapshot(node_a)
-        snap_b = _node_snapshot(map_b[node_id])
+        node_b, parent_b = map_b[node_id]
+        snap_a = _node_snapshot(node_a, parent_a)
+        snap_b = _node_snapshot(node_b, parent_b)
         changed: dict[str, tuple[Any, Any]] = {}
         for key in snap_a:
             if snap_a[key] != snap_b[key]:
                 changed[key] = (snap_a[key], snap_b[key])
+        changed.update(_order_changes(node_a, node_b))
         if changed:
             changes.append(
                 NodeChange(
@@ -173,9 +195,9 @@ def _diff_node_maps(
                 )
             )
 
-    for node_id, node_b in map_b.items():
+    for node_id, (node_b, parent_b) in map_b.items():
         if node_id not in map_a:
-            snap_b = _node_snapshot(node_b)
+            snap_b = _node_snapshot(node_b, parent_b)
             fields = {k: (None, v) for k, v in snap_b.items() if _non_empty_value(v)}
             changes.append(
                 NodeChange(
@@ -197,6 +219,7 @@ def diff_projects(proj_a: Project, proj_b: Project) -> DocumentDiff:
     doc_fields = {
         k: (snap_doc_a[k], snap_doc_b[k]) for k in snap_doc_a if snap_doc_a[k] != snap_doc_b[k]
     }
+    doc_fields.update(_order_changes(proj_a.document, proj_b.document))
     if doc_fields:
         doc_changes.append(
             NodeChange(
@@ -212,9 +235,9 @@ def diff_projects(proj_a: Project, proj_b: Project) -> DocumentDiff:
 
     return DocumentDiff(
         document_changes=doc_changes,
-        section_changes=_diff_node_maps(sec_a, sec_b, level="section"),  # type: ignore[arg-type]
-        paragraph_changes=_diff_node_maps(para_a, para_b, level="paragraph"),  # type: ignore[arg-type]
-        sentence_changes=_diff_node_maps(sent_a, sent_b, level="sentence"),  # type: ignore[arg-type]
+        section_changes=_diff_node_maps(sec_a, sec_b, level="section"),
+        paragraph_changes=_diff_node_maps(para_a, para_b, level="paragraph"),
+        sentence_changes=_diff_node_maps(sent_a, sent_b, level="sentence"),
     )
 
 

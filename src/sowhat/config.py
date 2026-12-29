@@ -50,24 +50,35 @@ class SowhatConfig(BaseModel):
         return get_fault(normalized).default_severity
 
 
+_TABLES = frozenset({"checks", "style", "severity", "severity_overrides", "external"})
+
+
 def _extract_config_data(raw: dict[str, Any]) -> dict[str, Any]:
-    """Flatten optional [sowhat], [checks], [severity], and [external] tables into config fields."""
+    """Flatten the optional [sowhat], [checks], [style], [severity], and [external] tables."""
     data: dict[str, Any] = {}
     known_fields = set(SowhatConfig.model_fields)
 
     # Support nested [sowhat] root table if used
     base = raw.get("sowhat") if isinstance(raw.get("sowhat"), dict) else raw
 
+    unknown = sorted(k for k, v in base.items() if isinstance(v, dict) and k not in _TABLES)
+    if unknown:
+        raise ValueError(
+            f"Unknown table [{unknown[0]}] in sowhat.toml. Known tables: "
+            f"{', '.join(sorted(_TABLES))}."
+        )
+
     for key, val in base.items():
         if key in known_fields:
             data[key] = val
 
     # Optional grouped subtables for ergonomics in sowhat.toml
-    checks_tbl = base.get("checks")
-    if isinstance(checks_tbl, dict):
-        for key, val in checks_tbl.items():
-            if key in known_fields:
-                data[key] = val
+    for table_name in ("checks", "style"):
+        table = base.get(table_name)
+        if isinstance(table, dict):
+            for key, val in table.items():
+                if key in known_fields:
+                    data[key] = val
 
     severity_tbl = base.get("severity")
     if isinstance(severity_tbl, dict):

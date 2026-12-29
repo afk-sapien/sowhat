@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from sowhat.config import SowhatConfig
+from sowhat.facts import Fact
 from sowhat.graph import DocumentGraph
 from sowhat.model import Paragraph, Project, Relation, Sentence
 from sowhat.report import Finding
@@ -17,6 +18,11 @@ _HEDGE_PATCH_RE = re.compile(
 
 _UNIVERSAL_ALL_RE = re.compile(r"\b(every|always|never|all)\b", re.IGNORECASE)
 _UNIVERSAL_STRICT_RE = re.compile(r"\b(every|always|never)\b", re.IGNORECASE)
+
+_UNIVERSAL_SCOPE_RE = re.compile(r"\b(every|each|all|any|always|never|universal)\b", re.IGNORECASE)
+_NARROW_SCOPE_RE = re.compile(
+    r"\b(only|except|excluding|unless|without|not (?:every|all|always))\b", re.IGNORECASE
+)
 
 _VAGUE_RE = re.compile(
     r"\b(plays a (?:key|crucial|vital|important|central) role|wide range of|"
@@ -121,6 +127,16 @@ def _make_finding(
     )
 
 
+def _has_narrow_scope(fact: Fact) -> bool:
+    """Whether a fact declares a scope and neither the scope nor the statement is universal."""
+    scope = (fact.scope or "").strip()
+    if not scope:
+        return False
+    if _NARROW_SCOPE_RE.search(scope):
+        return True
+    return not (_UNIVERSAL_SCOPE_RE.search(scope) or _UNIVERSAL_ALL_RE.search(fact.statement))
+
+
 def _strip_parentheticals(text: str) -> str:
     cleaned = re.sub(r"\[@[^\]]+\]", "", text)
     cleaned = re.sub(r"\([^)]*\)", "", cleaned)
@@ -223,7 +239,7 @@ def _check_surface_deterministic(
             scoped_facts = [
                 facts_by_id[fid]
                 for fid in sent.facts
-                if fid in facts_by_id and facts_by_id[fid].scope and facts_by_id[fid].scope.strip()
+                if fid in facts_by_id and _has_narrow_scope(facts_by_id[fid])
             ]
             if scoped_facts:
                 scopes = [f"{f.id} ({f.scope})" for f in scoped_facts]
@@ -478,7 +494,8 @@ def _collect_surface_prefilters(
                 elif sent.facts:
                     cited = [facts_by_id[fid] for fid in sent.facts if fid in facts_by_id]
                     if cited and not any(
-                        _UNIVERSAL_ALL_RE.search(f.statement) or (f.scope and f.scope.strip())
+                        _has_narrow_scope(f)
+                        or (_UNIVERSAL_ALL_RE.search(f.statement) and not (f.scope or "").strip())
                         for f in cited
                     ):
                         findings.append(

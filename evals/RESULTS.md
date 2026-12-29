@@ -27,6 +27,24 @@ Limits:
 - The judge was given the expected JSON format, as `sowhat judge prepare` does. `sowhat check --judge` in v0.1.0 did not send it and can lose findings, so these scores do not describe that command.
 - The cases are not in this repository.
 
+## Single Prompt on Private Drafts
+
+A small follow-up on five texts by one author, not published here. The single prompt had the full fault list, the takeaway, the audience, and a paragraph in the approved voice. It ran three times on each text (15 calls, $1.34 at list price). `sowhat` ran the paragraph passes only (`J5,J8,J9,J10,J11`). Both used Claude Opus 5.6.
+
+| Measure | `sowhat` paragraph passes | Single strong prompt |
+|---|---:|---:|
+| Sentences the author wanted changed, flagged for any reason | 7/9 | 4/9 in each run |
+| Findings on two current papers (120 sentences) | 9 | 11, 15, 16 |
+| Model calls for those two papers | 94 | 2 per run |
+
+**This does not show that either one is better.**
+
+- Most of the 9 sentences are known because `sowhat` flagged them first, so that row favors `sowhat`. Two were found another way. `sowhat` flagged neither and the prompt flagged one.
+- "For any reason" is lenient. Some findings gave a different reason from the author's.
+- The author was shown five findings that only the prompt raised, picked by an agent from those it repeated. The author rejected three, one of them with some doubt, called one a possible issue, and could not judge one from the excerpt shown. None was a clear yes.
+- The other findings, including those of `sowhat`, were not labelled in this way. Five labels from one author are too few for a false alarm rate.
+- Some of these texts were used to develop `sowhat`, so this is development data, not a held-out result.
+
 ## Development Suite Inventory
 
 These cases were used while building `sowhat`, so their scores do not show how it does on new text.

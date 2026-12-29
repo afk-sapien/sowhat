@@ -2,9 +2,32 @@
 
 from __future__ import annotations
 
+import re
+
 from sowhat.model import Document, Paragraph, ParagraphKind, Section
 from sowhat.render.markdown import RenderedOutput
 from sowhat.render.sourcemap import SourceMap, SourceSpan
+
+# Markup that must reach LaTeX unchanged, then the characters to escape in the prose around it.
+# Text-style commands keep only their name, so the prose in their argument is still escaped.
+_PROSE_TOKEN_RE = re.compile(
+    r"""(?P<keep>
+        \\begin\{(?P<env>[^}]+)\}.*?\\end\{(?P=env)\}
+        | \\\(.*?\\\) | \\\[.*?\\\]
+        | \\verb\*?(?P<delim>[^\sA-Za-z*]).*?(?P=delim)
+        | \\(?:emph|footnote|underline|text(?:bf|it|tt|sc|sf|rm|superscript|subscript))(?=\{)
+        | \\[A-Za-z@]+\*?(?:\[[^\]]*\]|\{(?:[^{}\\]|\\.|\{(?:[^{}\\]|\\.)*\})*\})*
+        | \\.
+        | \$\$.+?\$\$ | \$(?=\S)(?:\\.|[^$\\])+?(?<=\S)\$(?!\d)
+        | \[@[^\]]+\] | (?<!\w)@\w[\w:.-]*
+    ) | [%&#_]""",
+    re.VERBOSE | re.DOTALL,
+)
+
+
+def _escape_prose(text: str) -> str:
+    """Escape %, &, #, and _ outside commands, math, and citations."""
+    return _PROSE_TOKEN_RE.sub(lambda m: m[0] if m["keep"] else f"\\{m[0]}", text)
 
 
 def _normalize_sentence(text: str) -> str:
@@ -55,7 +78,7 @@ def render_latex(
             return
 
         if paragraph.text is not None:
-            raw = paragraph.text.strip()
+            raw = _escape_prose(paragraph.text.strip())
             if not raw:
                 return
             p_start = len(lines) + 1
@@ -75,7 +98,7 @@ def render_latex(
         rendered_sentences: list[tuple[str, str]] = []
         for sent in paragraph.sentences:
             if sent.text and sent.text.strip():
-                rendered_sentences.append((sent.id, _normalize_sentence(sent.text)))
+                rendered_sentences.append((sent.id, _escape_prose(_normalize_sentence(sent.text))))
             elif include_planned:
                 rendered_sentences.append((sent.id, f"% PLANNED: {sent.claim}"))
 
@@ -115,7 +138,7 @@ def render_latex(
         sec_start = len(lines) + 1
         cmd = _heading_command(depth)
         lines.append(f"% sowhat:node:{section.id}")
-        lines.append(f"{cmd}{{{section.heading}}}")
+        lines.append(f"{cmd}{{{_escape_prose(section.heading)}}}")
         lines.append("")
 
         first_block = True

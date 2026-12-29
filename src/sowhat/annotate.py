@@ -5,7 +5,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from sowhat.load import dump_yaml_rt, load_section_rt, load_yaml_rt, save_section
+from sowhat.load import (
+    dump_yaml_rt,
+    load_section_rt,
+    load_yaml_rt,
+    save_section,
+    update_section_rt,
+)
 from sowhat.model import Link, Paragraph, Project, Relation, Section, Sentence
 
 RELATION_GUIDE: dict[str, str] = {
@@ -220,26 +226,28 @@ def apply_annotations(project: Project, annotations: dict[str, Any]) -> int:
 
     updated_count = 0
 
+    doc_path = project.root_dir / "doc.yaml" if project.root_dir is not None else None
+    raw_doc = load_yaml_rt(doc_path) if doc_path is not None and doc_path.exists() else None
+    if not isinstance(raw_doc, dict):
+        raw_doc = {}
+    inline_sections = {
+        str(entry.get("id")): entry
+        for entry in raw_doc.get("sections") or []
+        if isinstance(entry, dict)
+    }
+    doc_changed = False
+
     # Patch doc.yaml audience/takeaway if present
     doc_patch = annotations.get("document")
     if isinstance(doc_patch, dict):
         audience = doc_patch.get("audience")
         takeaway = doc_patch.get("takeaway")
-        doc_changed = False
         if isinstance(audience, str) and audience.strip():
-            project.document.audience = audience.strip()
+            project.document.audience = raw_doc["audience"] = audience.strip()
             doc_changed = True
         if isinstance(takeaway, str) and takeaway.strip():
-            project.document.takeaway = takeaway.strip()
+            project.document.takeaway = raw_doc["takeaway"] = takeaway.strip()
             doc_changed = True
-        if doc_changed and project.root_dir is not None:
-            doc_path = project.root_dir / "doc.yaml"
-            if doc_path.exists():
-                raw_doc = load_yaml_rt(doc_path)
-                if isinstance(raw_doc, dict):
-                    raw_doc["audience"] = project.document.audience
-                    raw_doc["takeaway"] = project.document.takeaway
-                    dump_yaml_rt(raw_doc, doc_path)
 
     seen_top: list[str] = []
     for sec in project.document.sections:
@@ -254,7 +262,16 @@ def apply_annotations(project: Project, annotations: dict[str, Any]) -> int:
             # Also mirror onto in-memory project
             _patch_section_tree(sec, nodes_map, valid_targets)
         else:
-            updated_count += _patch_section_tree(sec, nodes_map, valid_targets)
+            sec_updates = _patch_section_tree(sec, nodes_map, valid_targets)
+            if sec.id in inline_sections:
+                update_section_rt(inline_sections[sec.id], sec)
+                doc_changed = doc_changed or sec_updates > 0
+            elif sec_updates > 0 and project.root_dir is not None:
+                raise ValueError(f"Cannot save annotations: section {sec.id!r} has no file.")
+            updated_count += sec_updates
         seen_top.append(sec.id)
+
+    if doc_changed and doc_path is not None and doc_path.exists():
+        dump_yaml_rt(raw_doc, doc_path)
 
     return updated_count

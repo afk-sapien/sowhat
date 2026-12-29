@@ -4,7 +4,21 @@
 
 Instead of pattern-matching AI vocabulary, `sowhat` attaches explicit `claim`, `adds`, and rhetorical `link` metadata to sentences, paragraphs, and sections, checks structure and factual ledgers deterministically, and runs **blind multi-pass judging** using your existing local coding-agent subscriptions (zero API keys required).
 
-## Example
+## What it finds
+
+Each row is real output on an invented text from [evals/style/examples.yaml](evals/style/examples.yaml). Messages are shortened. The last column is a version that `sowhat` did not flag.
+
+| Sentence | What `sowhat` said | Not flagged |
+|---|---|---|
+| "Patients over 65 should take half a dose, have their kidney function tested every year, and store the bottle below 25 °C." | `S18` misleading-grouping: "implies that younger patients need not store the bottle below 25 °C." | "Patients over 65 should take half a dose, have their kidney function tested every year, and be checked for dizziness at each visit." |
+| "The correction does not imply that observers were careless." | `S19` answers-the-critic: "defends against a charge that observers were careless, which the text never raises." | "The correction assumes that birds do not move between counts, so mobile flocks are overcounted." |
+| "It deals with gaps in the weight readings and comes up with a swarm date for each hive." | `S20` wrong-register: "'deals with' does not say how gaps are treated (e.g., interpolated or excluded)." | "It fills gaps in the weight readings and estimates a swarm date for each hive." |
+
+It also misses things. A single run can miss a fault that the next run finds, and it does not catch sentences that are only hard to follow.
+
+**One strong prompt may be enough for you.** It costs far less, and `sowhat` has not been shown to beat it. See [Benchmark Results](#benchmark-results).
+
+## How it works
 
 Each sentence declares what it claims, what it adds, and how it links to an earlier node:
 
@@ -95,11 +109,21 @@ The held-out set is 20 paragraphs from published JOSS papers, each in its origin
 | Findings per 100 original sentences | 93 / 97 | 47 / 47 |
 | Model calls | 745 / 745 | 40 / 40 |
 
+A later, smaller test did not settle it either. It used private drafts by one author, and the current `sowhat` with only the paragraph passes (`J5,J8,J9,J10,J11`):
+
+| Private drafts | `sowhat` paragraph passes | Single strong prompt |
+|---|---:|---:|
+| Sentences the author wanted changed, flagged for any reason (of 9) | 7 | 4 |
+| Findings on two current papers (120 sentences) | 9 | 11 to 16 |
+| Model calls for those two papers | 94 | 2 |
+
+The first row favors `sowhat`, because most of those 9 sentences came from its own findings. The author also looked at five findings that only the prompt raised, and clearly agreed with none. Nobody checked the findings of `sowhat` the same way.
+
 What is not known:
 
-- Only two of the three planned runs finished.
-- Nobody has labelled the findings on the original text. Real prose has real faults, so they are not confirmed false alarms.
-- Every case is one paragraph, so the cross-section checks were not tested.
+- Only two of the three planned held-out runs finished.
+- Nobody has labelled the findings on the original held-out text. Real prose has real faults, so they are not confirmed false alarms.
+- Every held-out case is one paragraph, so the cross-section checks were not tested.
 
 Figures from the development suite came from cases used during development, so they do not show how `sowhat` does on new text. Both sets are described in [evals/RESULTS.md](evals/RESULTS.md).
 
@@ -135,7 +159,7 @@ uv run sowhat diff v1/ v2/                           # claim & link diff
 - **Deterministic + style checks (`sowhat check`):** Free, runs locally in ~10 ms per 1,000 words.
 - **Judge passes (`--judge` / subagent):**
   - **$0 extra** when run through an existing Claude, Codex, Gemini, or Ollama setup via the subagent loop or local CLI.
-  - On metered APIs, a full ~1,750-word JOSS paper runs ~30–180 deduplicated tasks depending on which passes you select (`J4`+`J5`+`J6`+`J7` paragraph/section passes ≈ 60–80 KB total; adding per-sentence `J1`–`J3` ≈ 250–350 KB total), roughly **$0.15–$1.00** on a mid-tier model cold.
+  - On metered APIs, the number of calls depends on which passes you select. `J1` to `J3` run once per sentence and make up most of them, and the price depends on the model. Measured on Claude Opus 5.6 at list price, the paragraph passes (`--passes J5,J8,J9,J10,J11`) took 94 calls and $1.80 for two papers with about 2,300 words in total. All passes on the same papers would be 582 calls. That was not run, but at the same price per call it would be about $11.
   - Subsequent edits only re-run changed/dependent nodes thanks to SHA-256 content caching (`.sowhat/judge_cache.json`).
 
 ## MCP server

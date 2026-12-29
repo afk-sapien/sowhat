@@ -45,6 +45,16 @@ def _term_pattern(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![A-Za-z0-9]){escaped}(?![A-Za-z0-9])", re.IGNORECASE)
 
 
+def _uses_term(text: str, own: list[re.Pattern[str]], forbidden: list[re.Pattern[str]]) -> bool:
+    """Whether text uses a term on its own, not only inside a forbidden phrase."""
+    taken = [m.span() for p in forbidden for m in p.finditer(text)]
+    return any(
+        not any(start <= m.start() and m.end() <= end for start, end in taken)
+        for p in own
+        for m in p.finditer(text)
+    )
+
+
 def _make_finding(
     code: str,
     node: str,
@@ -211,18 +221,17 @@ def check_terms(
     # and a sentence that uses both is telling them apart. J5 judges the remaining cases.
     for entry in project.glossary:
         own_patterns = [_term_pattern(t) for t in (entry.term, *entry.aliases_allowed) if t.strip()]
+        forbidden_patterns = {f: _term_pattern(f) for f in entry.not_the_same_as if f.strip()}
+        all_forbidden = list(forbidden_patterns.values())
         texts = [s.node.text or "" for s in graph.sentences if isinstance(s.node, Sentence)]
-        if not any(p.search(t) for p in own_patterns for t in texts):
+        if not any(_uses_term(t, own_patterns, all_forbidden) for t in texts):
             continue
-        for forbidden in entry.not_the_same_as:
-            if not forbidden.strip():
-                continue
-            pat = _term_pattern(forbidden)
+        for forbidden, pat in forbidden_patterns.items():
             for sent_entry in graph.sentences:
                 if not isinstance(sent_entry.node, Sentence):
                     continue
                 text = sent_entry.node.text or ""
-                if any(p.search(text) for p in own_patterns):
+                if _uses_term(text, own_patterns, all_forbidden):
                     continue
                 for match in pat.finditer(text):
                     prefix = text[max(0, match.start() - 25) : match.start()]

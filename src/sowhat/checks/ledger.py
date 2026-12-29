@@ -12,12 +12,12 @@ from sowhat.model import Project, Sentence
 from sowhat.report import Finding
 
 _RANGE_RE = re.compile(
-    r"(?<![A-Za-z0-9.])(\d[\d,]*(?:\.\d+)?)\s*(?:to|–|—|-)\s*(\d[\d,]*(?:\.\d+)?)(?![A-Za-z0-9.])",
+    r"(?<![A-Za-z0-9.])(\d[\d,]*(?:\.\d+)?)\s*(?:to|–|—|-)\s*(\d[\d,]*(?:\.\d+)?)(?![A-Za-z0-9]|\.\d)",
     re.IGNORECASE,
 )
 
 # Standalone numbers (excluding version numbers like "ProForma 2.1", identifiers like "1D", or citations)
-_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9.-])(\d[\d,]*(?:\.\d+)?)(?![A-Za-z0-9.])")
+_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9.-])(\d[\d,]*(?:\.\d+)?)(?![A-Za-z0-9]|\.\d)")
 
 _QUANT_CLAIM_RE = re.compile(
     r"\b(?:\d+(?:\.\d+)?\s*(?:x|%|percent|times|fold|gb|mb|kb|tb|ms|hz|seconds?|minutes?|"
@@ -59,6 +59,21 @@ def _extract_bounds(value: Any) -> tuple[float | None, float | None, float | Non
             else None,
         )
     return (None, None, None)
+
+
+def _agrees(stated: tuple[float, float], value: Any) -> bool:
+    """Whether a stated range, or a number given as (n, n), agrees with a Fact.value field."""
+    exact, min_v, max_v = _extract_bounds(value)
+    low, high = stated
+    if exact is not None:
+        return abs(low - exact) <= 1e-6 and abs(high - exact) <= 1e-6
+    if min_v is None and max_v is None:
+        return False
+    if low == high:
+        return (min_v is None or low >= min_v - 1e-6) and (max_v is None or low <= max_v + 1e-6)
+    return (min_v is None or abs(low - min_v) <= 1e-6) and (
+        max_v is None or abs(high - max_v) <= 1e-6
+    )
 
 
 def _strip_citations_and_versions(text: str) -> str:
@@ -156,22 +171,14 @@ def check_ledger(
                             )
                         )
                 elif (min_v is not None or max_v is not None) and (ranges or numbers):
-                    stale = False
-                    if ranges:
-                        for lo, hi in ranges:
-                            if (min_v is not None and abs(lo - min_v) > 1e-6) or (
-                                max_v is not None and abs(hi - max_v) > 1e-6
-                            ):
-                                stale = True
-                                break
-                    else:
-                        for num in numbers:
-                            if (min_v is not None and num < min_v - 1e-6) or (
-                                max_v is not None and num > max_v + 1e-6
-                            ):
-                                stale = True
-                                break
-                    if stale:
+                    # One matching value is enough, and values of other cited facts do not count
+                    single = _NUMBER_RE.findall(_RANGE_RE.sub(" ", cleaned))
+                    stated = ranges + [(_parse_number(n), _parse_number(n)) for n in single]
+                    others = [
+                        facts_by_id[o].value for o in sent.facts if o != fid and o in facts_by_id
+                    ]
+                    unexplained = [s for s in stated if not any(_agrees(s, v) for v in others)]
+                    if unexplained and not any(_agrees(s, fact.value) for s in stated):
                         findings.append(
                             _make_finding(
                                 "F06",
