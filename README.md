@@ -16,6 +16,8 @@ Each row is real output on an invented text from [evals/style/examples.yaml](eva
 
 It also misses things. A single run can miss a fault that the next run finds, and it does not catch sentences that are only hard to follow.
 
+**One strong prompt may be enough for you.** It costs far less, and `sowhat` has not been shown to beat it. See [Benchmark Results](#benchmark-results).
+
 ## How it works
 
 Each sentence declares what it claims, what it adds, and how it links to an earlier node:
@@ -107,11 +109,21 @@ The held-out set is 20 paragraphs from published JOSS papers, each in its origin
 | Findings per 100 original sentences | 93 / 97 | 47 / 47 |
 | Model calls | 745 / 745 | 40 / 40 |
 
+A later, smaller test did not settle it either. It used private drafts by one author, and the current `sowhat` with only the paragraph passes (`J5,J8,J9,J10,J11`):
+
+| Private drafts | `sowhat` paragraph passes | Single strong prompt |
+|---|---:|---:|
+| Sentences the author wanted changed, flagged for any reason (of 9) | 7 | 4 |
+| Findings on two current papers (120 sentences) | 9 | 11 to 16 |
+| Model calls for those two papers | 94 | 2 |
+
+The first row favors `sowhat`, because most of those 9 sentences came from its own findings. The author also looked at five findings that only the prompt raised, and clearly agreed with none. Nobody checked the findings of `sowhat` the same way.
+
 What is not known:
 
-- Only two of the three planned runs finished.
-- Nobody has labelled the findings on the original text. Real prose has real faults, so they are not confirmed false alarms.
-- Every case is one paragraph, so the cross-section checks were not tested.
+- Only two of the three planned held-out runs finished.
+- Nobody has labelled the findings on the original held-out text. Real prose has real faults, so they are not confirmed false alarms.
+- Every held-out case is one paragraph, so the cross-section checks were not tested.
 
 Figures from the development suite came from cases used during development, so they do not show how `sowhat` does on new text. Both sets are described in [evals/RESULTS.md](evals/RESULTS.md).
 
